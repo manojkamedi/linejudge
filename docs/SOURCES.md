@@ -1,0 +1,52 @@
+# Sources
+
+Facts this project relies on, where they come from, and when they were last checked.
+File conventions change often. When one changes, update this page and
+`packages/core/src/kinds.ts` together.
+
+## Instruction files
+
+All checked on 12-19-2026.
+
+| Fact                                                                                                                                                                                                                                                            | Source                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Claude Code: `@path` imports resolve from the importing file, go at most four hops deep, and are skipped in code spans and fenced code. A space needs a backslash, and a quoted path is not imported.                                                           | <https://code.claude.com/docs/en/memory>                                                              |
+| Claude Code: aim for under 200 lines per CLAUDE.md. Files over 4 MiB are skipped.                                                                                                                                                                               | <https://code.claude.com/docs/en/memory>                                                              |
+| Claude Code: reads AGENTS.md itself when there is no CLAUDE.md, and expands the `@path` imports in it.                                                                                                                                                          | <https://code.claude.com/docs/en/memory>                                                              |
+| Claude Code rules: `paths` is the only field read, as a list or comma-separated text. Frontmatter that is not valid YAML is ignored.                                                                                                                            | <https://code.claude.com/docs/en/memory>                                                              |
+| Claude Code subagents: `name` (at most 256 characters) and `description` are required.                                                                                                                                                                          | <https://code.claude.com/docs/en/sub-agents>                                                          |
+| Claude Code skills and commands: every field is optional. Booleans also accept yes, no, on, off, 1 and 0.                                                                                                                                                       | <https://code.claude.com/docs/en/skills>                                                              |
+| Agent Skills: `name` (1 to 64 characters, lowercase letters, numbers and hyphens) and `description` (1 to 1024 characters) are required. Keep SKILL.md under 500 lines.                                                                                         | <https://agentskills.io/specification>                                                                |
+| Cursor: project rules are `.mdc` files with `description`, `globs` and `alwaysApply`. A plain `.md` file in `.cursor/rules` is ignored by the editor's agent but read by the terminal version. Keep rules under 500 lines. `@file` is a pointer, not an import. | <https://cursor.com/docs/rules>, which redirects to <https://docs.grok.com/build/agents-window/rules> |
+| Windsurf is now Devin Desktop. Rules live in `.devin/rules/*.md` with a `trigger` field, and the older `.windsurf/rules`, `.windsurfrules` and `global_rules.md` files still load.                                                                              | <https://docs.devin.ai/desktop/devin-local/customizations>                                            |
+| VS Code and Copilot: fields of `.instructions.md` files.                                                                                                                                                                                                        | <https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference>                   |
+| VS Code and Copilot: fields of `.agent.md` files.                                                                                                                                                                                                               | <https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference>                     |
+| VS Code and Copilot: fields of `.prompt.md` files.                                                                                                                                                                                                              | <https://code.visualstudio.com/docs/agent-customization/prompt-files>                                 |
+| Codex: reads `AGENTS.override.md` before `AGENTS.md`, and stops adding files at 32 KiB in total by default.                                                                                                                                                     | <https://learn.chatgpt.com/docs/agent-configuration/agents-md>                                        |
+| Gemini CLI: `@file` imports, skipped in code, with a default maximum depth of five.                                                                                                                                                                             | <https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/memport.md>                     |
+
+## Publishing
+
+All checked on 12-19-2026.
+
+| Fact                                                                                                                                                                                                                                     | Source                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| npm trusted publishing needs npm 11.5.1 or later and Node 22.14.0 or later. A new configuration expires unless its first publish succeeds within two days, and it allows only staged publishing unless direct publishing is also ticked. | <https://docs.npmjs.com/trusted-publishers>                                                           |
+| VS Code Marketplace: global access tokens stop working on 01-27-2027. Trusted publishing needs `@vscode/vsce` 4 or later and Node 22 or later.                                                                                           | <https://code.visualstudio.com/api/working-with-extensions/publishing-extension>                      |
+| Open VSX: `ovsx publish --trusted-publishing` needs a trusted publisher registered by the namespace owner. The namespace must exist first.                                                                                               | <https://github.com/eclipse/openvsx/blob/master/cli/README.md>                                        |
+| GitHub Marketplace: an action's name cannot match a GitHub user or organization, unless that owner publishes it.                                                                                                                         | <https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace> |
+
+## Prior art
+
+Read on 12-19-2026. "Accuracy" means published precision or recall.
+
+| Project                                                                                                 | What it publishes about accuracy                                                                                                |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [ctxlint](https://github.com/ctxlint/Ctxlint/blob/HEAD/analysis.md)                                     | About 91% precision on five real repositories, for static rules.                                                                |
+| [agnix](https://github.com/agent-sh/agnix/blob/HEAD/knowledge-base/EVALUATION.md)                       | A harness that computes precision, recall and F1 for its static rules. No published results found.                              |
+| [agents-md-doctor](https://github.com/ItsHege/agents-md-doctor/blob/HEAD/docs/benchmark-methodology.md) | Reviewed right and wrong labels for static findings on pinned real repositories.                                                |
+| [Claude_Linter](https://github.com/Santhosraj/Claude_Linter)                                            | Its semantic prefilter reaches two of five planted contradictions. No figure for how often the model's verdicts are right.      |
+| [Chat Customizations Evaluations](https://github.com/microsoft/vscode-chat-customizations-evaluation)   | Semantic checks through Copilot. No accuracy figures found in the README.                                                       |
+| [Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828) (paper)                     | Precision of its model-based detectors: lint leakage 93%, blind reference 87%, skill leakage 82%, conflicting instructions 57%. |
+
+Not covered: the `JGalbss/agent-doctor` repository could not be opened on that date.
