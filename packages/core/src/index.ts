@@ -7,7 +7,14 @@ export { estimateTokens } from "./file-rules.js";
 export { createNodeHost } from "./host-node.js";
 export { FILE_KINDS, type FileKind, KIND_IDS } from "./kinds.js";
 export type { HttpFetch, HttpResponse } from "./providers/http.js";
-export { createProvider, PROVIDER_IDS, PROVIDERS, type ProviderId, type ProviderOptions } from "./providers/index.js";
+export {
+  createProvider,
+  PROVIDER_IDS,
+  PROVIDERS,
+  type ProviderId,
+  type ProviderOptions,
+  providerFromEnvironment,
+} from "./providers/index.js";
 export {
   type EvaluationProvider,
   type EvaluationRequest,

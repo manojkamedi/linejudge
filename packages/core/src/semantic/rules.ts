@@ -1,5 +1,6 @@
 import type { RuleInfo } from "../rules.js";
 import type { Severity } from "../types.js";
+import { MEASURED_PRECISION } from "./measured.js";
 
 /**
  * file: one file on its own.
@@ -16,14 +17,15 @@ export interface SemanticRule extends RuleInfo {
   instructions: string;
 }
 
-/** A rule is on by default only if its best measured precision reaches this. */
+/** A rule is on by default for a model only if that model's measured precision reaches this. */
 export const PRECISION_BAR = 0.8;
 
-/** Best precision per rule on the seeded benchmark. Empty until it has been run. */
-export const MEASURED_PRECISION: Readonly<Record<string, number>> = {};
-
-export function isOnByDefault(ruleId: string): boolean {
-  return (MEASURED_PRECISION[ruleId] ?? 0) >= PRECISION_BAR;
+export function isOnByDefault(
+  ruleId: string,
+  { id, model }: { id: string; model: string },
+  measured = MEASURED_PRECISION,
+): boolean {
+  return (measured[`${id}/${model}`]?.[ruleId] ?? 0) >= PRECISION_BAR;
 }
 
 const warning: Severity = "warning";

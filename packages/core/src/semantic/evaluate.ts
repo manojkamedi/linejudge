@@ -13,11 +13,15 @@ import {
   type Answer,
   answerFormat,
   correctionPrompt,
+  fileBlocks,
   jsonSchema,
   PROMPT_VERSION,
   type RawFinding,
+  recheckPrompt,
+  recheckSystemPrompt,
   systemPrompt,
   userPrompt,
+  VERDICTS,
 } from "./prompt.js";
 import { isOnByDefault, SEMANTIC_RULES, type SemanticRule } from "./rules.js";
 
@@ -41,7 +45,10 @@ export interface SemanticOptions {
   cache?: AnswerCache | undefined;
   /** Called once before the first request. Returning false sends nothing. */
   beforeSend?: ((plan: SendPlan) => boolean | Promise<boolean>) | undefined;
+  /** Ask about each rule in its own request. */
   separateRules?: boolean | undefined;
+  /** Show the findings to the model again and keep only those it confirms. */
+  recheck?: boolean | undefined;
 }
 
 export interface SemanticSummary {
@@ -61,10 +68,10 @@ const PARALLEL_REQUESTS = 4;
 const START: Range = { line: 0, character: 0, endLine: 0, endCharacter: 0 };
 
 /** The model rules that are switched on, including the user's own. */
-export function enabledSemanticRules(config: Config): SemanticRule[] {
+export function enabledSemanticRules(config: Config, provider: { id: string; model: string }): SemanticRule[] {
   const builtIn = SEMANTIC_RULES.filter((rule) => {
     const setting = config.rules[rule.id];
-    return setting === undefined ? isOnByDefault(rule.id) : setting !== "off";
+    return setting === undefined ? isOnByDefault(rule.id, provider) : setting !== "off";
   });
   const custom = config.customDiagnostics.map(
     (rule): SemanticRule => ({
@@ -83,6 +90,8 @@ interface Request {
   unit: Unit;
   format: ReturnType<typeof answerFormat>;
   system: string;
+  /** The numbered files alone, for a second question about them. */
+  blocks: string;
   user: string;
   key: string;
   answer: Answer | null;
@@ -96,11 +105,11 @@ export async function evaluate(
   signal?: AbortSignal,
 ): Promise<{ findings: Finding[]; summary: SemanticSummary }> {
   const { provider, cache } = options;
-  const rules = enabledSemanticRules(config);
+  const rules = enabledSemanticRules(config, provider);
   const maxInputTokens = config.semantic.maxInputTokens ?? DEFAULT_MAX_INPUT_TOKENS;
   const separateRules = options.separateRules ?? false;
   const plan = await planUnits({ workspace, files, rules, maxInputTokens, separateRules, signal });
-  const requests = await Promise.all(plan.units.map((unit) => prepare(unit, provider, cache)));
+  const requests = await Promise.all(plan.units.map((unit) => prepare(unit, options)));
 
   const open = requests.filter((request) => request.answer === null);
   const summary: SemanticSummary = {
@@ -117,11 +126,24 @@ export async function evaluate(
   if (!allowed) summary.declined = open.length;
   else {
     await inParallel(open, signal, async (request, runSignal) => {
-      const { answer, usage, requests: sent } = await ask(request, provider, runSignal);
+      const send = async <T>(format: z.ZodType<T>, system: string, user: string): Promise<T> => {
+        const reply = await ask(provider, format, system, user, runSignal);
+        summary.requests += reply.requests;
+        summary.usage.inputTokens += reply.usage.inputTokens;
+        summary.usage.outputTokens += reply.usage.outputTokens;
+        return reply.answer;
+      };
+      let answer = await send(request.format, request.system, request.user);
+      if (options.recheck && answer.findings.length > 0) {
+        const { verdicts } = await send(
+          VERDICTS,
+          recheckSystemPrompt(request.unit.rules),
+          recheckPrompt(request.blocks, answer),
+        );
+        const confirmed = new Set(verdicts.filter((verdict) => verdict.keep).map((verdict) => verdict.finding));
+        answer = { findings: answer.findings.filter((_, index) => confirmed.has(index + 1)) };
+      }
       request.answer = answer;
-      summary.requests += sent;
-      summary.usage.inputTokens += usage.inputTokens;
-      summary.usage.outputTokens += usage.outputTokens;
       await cache?.set(request.key, JSON.stringify(answer));
     });
   }
@@ -142,15 +164,16 @@ export async function evaluate(
   return { findings, summary };
 }
 
-async function prepare(unit: Unit, provider: EvaluationProvider, cache: AnswerCache | undefined): Promise<Request> {
+async function prepare(unit: Unit, { provider, cache, recheck = false }: SemanticOptions): Promise<Request> {
   const format = answerFormat(unit.rules);
   const system = systemPrompt(unit.rules);
-  const user = userPrompt(unit.files.map((file, index) => ({ ...file, id: `F${index + 1}` })));
+  const blocks = fileBlocks(unit.files.map((file, index) => ({ ...file, id: `F${index + 1}` })));
+  const user = userPrompt(blocks);
   // The prompts hold the rules, the paths and the full text of every file.
-  const identity = JSON.stringify([PROMPT_VERSION, provider.fingerprint, system, user]);
+  const identity = JSON.stringify([PROMPT_VERSION, provider.fingerprint, recheck, system, user]);
   const key = createHash("sha256").update(identity).digest("hex");
   const stored = (await cache?.get(key)) ?? null;
-  return { unit, format, system, user, key, answer: stored === null ? null : readStored(format, stored) };
+  return { unit, format, system, blocks, user, key, answer: stored === null ? null : readStored(format, stored) };
 }
 
 function readStored(format: Request["format"], stored: string): Answer | null {
@@ -172,7 +195,13 @@ function sendPlan(requests: readonly Request[], provider: EvaluationProvider): S
 }
 
 /** Asks once, and once more with the problem explained when the answer is unusable. */
-async function ask({ format, system, user }: Request, provider: EvaluationProvider, signal: AbortSignal) {
+async function ask<T>(
+  provider: EvaluationProvider,
+  format: z.ZodType<T>,
+  system: string,
+  user: string,
+  signal: AbortSignal,
+): Promise<{ answer: T; usage: TokenUsage; requests: number }> {
   const usage: TokenUsage = { inputTokens: 0, outputTokens: 0 };
   const count = (used: TokenUsage) => {
     usage.inputTokens += used.inputTokens;

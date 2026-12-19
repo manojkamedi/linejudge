@@ -36,11 +36,11 @@ const START = { line: 0, character: 0, endLine: 0, endCharacter: 0 };
 /** Runs the offline rules and, when asked to, the model check. */
 export async function lint(options: LintOptions): Promise<LintResult> {
   const { host, signal, config = DEFAULT_CONFIG } = options;
-  if (options.semantic && enabledSemanticRules(config).length === 0) {
+  if (options.semantic && enabledSemanticRules(config, options.semantic.provider).length === 0) {
     throw new ConfigError(
-      "No model rule is switched on. A model rule is on by default only after the benchmark shows it is right often " +
-        'enough, and none has been measured yet. Switch one on in the configuration, for example "rules": ' +
-        '{ "contradiction": "warning" }.',
+      "No model rule is switched on. A rule is on by default only for models that reached 80% precision in the " +
+        `benchmark, and ${options.semantic.provider.model} has no such result. Switch a rule on in the configuration, ` +
+        'for example "rules": { "contradiction": "warning" }.',
     );
   }
   const root = await host.realPath(toPosix(options.root));

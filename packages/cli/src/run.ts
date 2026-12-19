@@ -7,7 +7,6 @@ import {
   ConfigError,
   createFileCache,
   createNodeHost,
-  createProvider,
   DEFAULT_CONFIG,
   defaultCacheFolder,
   type HttpFetch,
@@ -15,9 +14,9 @@ import {
   lint,
   PathError,
   PROVIDER_IDS,
-  PROVIDERS,
   ProviderError,
   parseConfig,
+  providerFromEnvironment,
   type SemanticOptions,
   type Severity,
 } from "linejudge-core";
@@ -118,16 +117,16 @@ function semanticOptions(options: Options, config: Config, io: Io): SemanticOpti
   if (!provider) throw new UsageError(`--semantic needs a provider: --provider ${PROVIDER_IDS.join("|")}`);
   if (!model) throw new UsageError("--semantic needs a model: --model <name>");
   return {
-    provider: createProvider({
-      provider,
-      model,
-      apiKey: io.env[PROVIDERS[provider].keyVariable],
-      // Only from the environment. A repository's own configuration must not decide where a key is sent.
-      baseUrl: provider === "custom" ? io.env.LINEJUDGE_BASE_URL : undefined,
-      temperature: settings.temperature,
-      timeoutMs: settings.timeoutSeconds && settings.timeoutSeconds * 1000,
-      fetch: io.fetch,
-    }),
+    provider: providerFromEnvironment(
+      {
+        provider,
+        model,
+        temperature: settings.temperature,
+        timeoutMs: settings.timeoutSeconds && settings.timeoutSeconds * 1000,
+        fetch: io.fetch,
+      },
+      io.env,
+    ),
     cache: options.cache ? createFileCache(defaultCacheFolder(io.env)) : undefined,
     beforeSend(plan) {
       const tokens = plan.estimatedInputTokens.toLocaleString("en-US");

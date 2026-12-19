@@ -321,6 +321,29 @@ describe("what is sent together", () => {
   });
 });
 
+describe("second look", () => {
+  const tree = { "AGENTS.md": "Write clean code\nBe nice" };
+  const both = { findings: [finding(), finding({ quote: "Be nice", startLine: 2, endLine: 2 })] };
+  const keepSecond = { verdicts: [1, 2].map((number) => ({ finding: number, keep: number === 2, reason: "r" })) };
+
+  test("keeps only what the model confirms, and counts both requests", async () => {
+    const script: Script = (_, call) => (call === 1 ? both : keepSecond);
+    const { diagnostics, requests, semantic } = await judge(tree, script, undefined, { recheck: true });
+    expect(brief(diagnostics)).toEqual(["AGENTS.md:2:1 ambiguity"]);
+    expect(semantic?.requests).toBe(2);
+    expect(requests[1]?.system).toContain("Verdicts");
+    expect(requests[1]?.user).toContain('{"finding":2,"ruleId":"ambiguity"');
+    // Only one of the two questions may be asked.
+    expect(requests[1]?.user).not.toContain("answer with the findings");
+  });
+
+  test("is skipped when there is nothing to confirm, and drops what gets no verdict", async () => {
+    expect((await judge(tree, () => none, undefined, { recheck: true })).requests).toHaveLength(1);
+    const script: Script = (_, call) => (call === 1 ? both : { verdicts: [] });
+    expect((await judge(tree, script, undefined, { recheck: true })).diagnostics).toEqual([]);
+  });
+});
+
 describe("unusable answers", () => {
   const tree = { "AGENTS.md": "Write clean code" };
 

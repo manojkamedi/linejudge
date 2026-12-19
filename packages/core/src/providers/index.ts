@@ -102,6 +102,21 @@ export function createProvider(options: ProviderOptions): EvaluationProvider {
   return { ...identity, evaluate };
 }
 
+/**
+ * Takes the key and a custom server's address from the environment only. A
+ * repository's own configuration must not decide where a key is sent.
+ */
+export function providerFromEnvironment(
+  options: Omit<ProviderOptions, "apiKey" | "baseUrl">,
+  env: Readonly<Record<string, string | undefined>>,
+): EvaluationProvider {
+  return createProvider({
+    ...options,
+    apiKey: env[PROVIDERS[options.provider].keyVariable],
+    baseUrl: options.provider === "custom" ? env.LINEJUDGE_BASE_URL : undefined,
+  });
+}
+
 function serverUrl(address: string | null, apiKey: string | undefined): URL {
   if (!address) {
     throw new ProviderError('The provider "custom" needs a server address. Set LINEJUDGE_BASE_URL.');
