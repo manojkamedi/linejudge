@@ -173,6 +173,31 @@ describe("addresses and keys", () => {
     expect(custom("http://localhost:1234/v1", KEY)).not.toThrow();
   });
 
+  test("an address with a password and a damaged key are refused without printing them", () => {
+    const custom = (baseUrl: string, apiKey?: string) => () =>
+      createProvider({ provider: "custom", model: "m", baseUrl, apiKey });
+    const messageOf = (create: () => unknown) => {
+      try {
+        create();
+      } catch (error) {
+        return String(error);
+      }
+      return "no error";
+    };
+    const address = messageOf(custom("https://me:hunter2@llm.example/v1"));
+    expect(address).toContain("LINEJUDGE_API_KEY");
+    expect(address).not.toContain("hunter2");
+    const damaged = messageOf(custom("https://llm.example/v1", `${KEY}\n${KEY}`));
+    expect(damaged).toContain("The API key");
+    expect(damaged).not.toContain(KEY);
+  });
+
+  test("a line break after the key, as in a file, does no harm", async () => {
+    const { evaluate, calls } = scripted({ apiKey: `${KEY}\r\n` }, anthropicOk("{}"));
+    await evaluate();
+    expect(calls[0]?.headers["x-api-key"]).toBe(KEY);
+  });
+
   test("the fingerprint changes with whatever can change an answer, and holds no key", () => {
     const fingerprint = (options: Partial<ProviderOptions>) =>
       scripted({ provider: "openai", ...options }).provider.fingerprint;
@@ -236,6 +261,24 @@ describe("failures", () => {
     expect(String(error)).toContain("Anthropic (some-model)");
     expect(String(error)).toContain("detail");
     expect(calls).toHaveLength(1);
+  });
+
+  test.each([
+    [{ error: { code: 502, message: "upstream overloaded" } }, "upstream overloaded"],
+    [{ detail: "the model is still loading" }, "the model is still loading"],
+  ])("passes on the reason when a reply with status 200 holds only an error: %j", async (body, expected) => {
+    await expect(scripted({ provider: "openrouter" }, { body }).evaluate()).rejects.toThrow(expected);
+    await expect(scripted({ provider: "openrouter" }, { status: 400, body }).evaluate()).rejects.toThrow(expected);
+  });
+
+  test("never prints a part of the key, wherever the server's message is cut", async () => {
+    for (let before = 270; before <= 300; before++) {
+      const body = { error: { message: `${"x".repeat(before)}${KEY} is wrong` } };
+      const error = await scripted({}, { status: 401, body })
+        .evaluate()
+        .catch((reason: unknown) => String(reason));
+      expect(error).not.toContain(KEY.slice(0, 6));
+    }
   });
 
   test("never repeats the key, even when the server does", async () => {

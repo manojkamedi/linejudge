@@ -91,7 +91,7 @@ async function send(http: HttpSettings, request: JsonRequest) {
 }
 
 function failure(request: JsonRequest, status: number, text: string, attempts: number): ProviderError {
-  const said = scrub(serverMessage(text), request.apiKey);
+  const said = serverMessage(text, request.apiKey);
   const detail = said ? ` It said: ${said}` : "";
   const tried = attempts > 1 ? ` after ${attempts} attempts` : "";
   const reasons: Record<number, string> = {
@@ -108,15 +108,22 @@ function failure(request: JsonRequest, status: number, text: string, attempts: n
   return new ProviderError(`${request.name} ${reason}${detail}`);
 }
 
-function serverMessage(text: string): string {
-  let message = "";
+function serverMessage(text: string, apiKey: string | undefined): string {
   try {
-    const body = JSON.parse(text);
-    const error = Array.isArray(body) ? body[0]?.error : body?.error;
-    message = typeof error === "string" ? error : typeof error?.message === "string" ? error.message : "";
+    return errorIn(JSON.parse(text), apiKey);
   } catch {
     // An HTML error page helps nobody.
+    return "";
   }
+}
+
+/** What a server says about an error, without the key. Empty when it says nothing. */
+export function errorIn(reply: unknown, apiKey: string | undefined): string {
+  // biome-ignore lint/suspicious/noExplicitAny: every server has its own form
+  const body: any = Array.isArray(reply) ? reply[0] : reply;
+  const candidates = [body?.error, body?.error?.message, body?.detail, body?.message];
+  // The key goes first. Cut off in its middle, it would no longer be found.
+  const message = scrub(candidates.find((candidate) => typeof candidate === "string") ?? "", apiKey);
   return message.length > 300 ? `${message.slice(0, 300)}...` : message;
 }
 

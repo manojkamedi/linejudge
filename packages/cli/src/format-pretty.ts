@@ -24,8 +24,14 @@ export function formatPretty(result: LintResult, color: boolean): string {
 }
 
 function summary(result: LintResult): string {
+  const unchecked = result.skipped.filter(({ kind }) => kind).length;
+  const note = unchecked > 0 ? ` ${plural(unchecked, "file")} could not be checked.` : "";
+  if (result.files.length === 0 && result.diagnostics.length === 0) return note.trim() || "No instruction files found.";
+  return checked(result) + note;
+}
+
+function checked(result: LintResult): string {
   const files = plural(result.files.length, "file");
-  if (result.files.length === 0) return "No instruction files found.";
   if (result.diagnostics.length === 0) return `${files} checked, no problems found.`;
   const count = (severity: Severity) => result.diagnostics.filter((found) => found.severity === severity).length;
   const parts = [plural(count("error"), "error"), plural(count("warning"), "warning"), `${count("info")} info`];
@@ -37,6 +43,6 @@ function plural(count: number, noun: string): string {
 }
 
 /** File names and headings are untrusted. Control characters could drive the terminal. */
-function printable(text: string): string {
+export function printable(text: string): string {
   return text.replace(/\p{Cc}/gu, " ");
 }

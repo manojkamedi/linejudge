@@ -9,5 +9,9 @@ npx linejudge
 npx linejudge --format sarif > linejudge.sarif
 ```
 
+In a repository that you do not trust, install it with `npm install --global linejudge` first and run `linejudge`.
+npx prefers a package that lies in the folder it runs in. Windows PowerShell 5.1 writes UTF-16 with `>`, so use
+`| Out-File -Encoding utf8 linejudge.sarif` there.
+
 Needs Node 22.14 or later. Rules, configuration and status:
 <https://github.com/manojkamedi/linejudge#readme>

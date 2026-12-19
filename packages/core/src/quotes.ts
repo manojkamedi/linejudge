@@ -21,7 +21,7 @@ export function locateQuote(document: TextDocument, quote: string, startLine: nu
   const wanted = collapse(quote.replace(/^[ \t]*\d+\| ?/gm, "")).text.trim();
   if (wanted.length < MIN_QUOTE_LENGTH) return null;
 
-  const { text, offsets } = collapse(document.text);
+  const { text, offsets } = collapsed(document);
   const first = Math.min(startLine, endLine) - 1;
   const last = Math.max(startLine, endLine) - 1;
   let best: { span: Span; distance: number } | null = null;
@@ -33,6 +33,16 @@ export function locateQuote(document: TextDocument, quote: string, startLine: nu
     if (distance === 0) break;
   }
   return best?.span ?? null;
+}
+
+type Collapsed = ReturnType<typeof collapse>;
+const known = new WeakMap<TextDocument, Collapsed>();
+
+/** A model can report many passages of one file, so the work is done once. */
+function collapsed(document: TextDocument): Collapsed {
+  const result = known.get(document) ?? collapse(document.text);
+  known.set(document, result);
+  return result;
 }
 
 /** Turns every run of whitespace into one space and remembers where each character was. */

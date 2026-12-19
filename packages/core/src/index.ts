@@ -1,5 +1,5 @@
 export { createFileCache, defaultCacheFolder } from "./cache-node.js";
-export { CONFIG_FILE_NAME, type Config, ConfigError, DEFAULT_CONFIG, parseConfig } from "./config.js";
+export { CONFIG_FILE_NAME, type Config, ConfigError, DEFAULT_CONFIG, loadConfig, parseConfig } from "./config.js";
 export { instructionKind, PathError, type SkippedPath } from "./discover.js";
 export { TextDocument } from "./document.js";
 export { type LintOptions, type LintResult, lint } from "./engine.js";

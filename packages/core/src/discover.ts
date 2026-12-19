@@ -3,8 +3,12 @@ import { builtInKind, type FileKind, globMatcher, kindById, PLAIN_KIND } from ".
 import { join, relativeInside } from "./paths.js";
 import type { Host } from "./types.js";
 
-/** Never scanned, whatever the configuration says. */
 const SKIPPED_FOLDERS = new Set(["node_modules", ".git", "dist", "build", "out", ".venv"]);
+
+/** Never scanned, whatever the configuration says. Claude Code keeps copies of other branches in its worktrees. */
+function isSkippedFolder(path: string): boolean {
+  return SKIPPED_FOLDERS.has(path.slice(path.lastIndexOf("/") + 1)) || /(?:^|\/)\.claude\/worktrees$/.test(path);
+}
 
 export interface FoundFile {
   /** Workspace-relative path. */
@@ -17,12 +21,14 @@ export interface FoundFile {
 export interface SkippedPath {
   path: string;
   reason: string;
+  /** Set when this is an instruction file that exists and could not be checked. */
+  kind?: string;
 }
 
 export interface Discovery {
   files: FoundFile[];
-  /** Instruction files that are symlinks to somewhere outside the workspace. */
-  outside: FoundFile[];
+  /** Instruction files, and folders for them, that are symlinks to somewhere outside the workspace. */
+  outside: Array<{ path: string; isFolder: boolean }>;
   skipped: SkippedPath[];
 }
 
@@ -32,7 +38,8 @@ export class PathError extends Error {
 
 function kindFinder(config: Config): (path: string) => FileKind | undefined {
   const custom = config.customGlobs.map((entry) => ({
-    matches: globMatcher([entry.glob]),
+    // A pattern such as "**/*" must not pick up .env. One that names a hidden file or folder still finds it.
+    matches: globMatcher([entry.glob], { dot: false }),
     kind: kindById(entry.kind) ?? PLAIN_KIND,
   }));
   return (path) => custom.find((entry) => entry.matches(path))?.kind ?? builtInKind(path);
@@ -42,10 +49,10 @@ function kindFinder(config: Config): (path: string) => FileKind | undefined {
 export function instructionKind(path: string, config: Config): string | undefined {
   const parts = path.split("/");
   const ignored = globMatcher(config.ignore);
-  const isSkipped = parts.some((name, index) => {
+  const isSkipped = parts.some((_, index) => {
     const isFolder = index < parts.length - 1;
     const prefix = parts.slice(0, index + 1).join("/");
-    return (isFolder && SKIPPED_FOLDERS.has(name)) || ignored(prefix) || (isFolder && ignored(`${prefix}/`));
+    return ignored(prefix) || (isFolder && (isSkippedFolder(prefix) || ignored(`${prefix}/`)));
   });
   if (isSkipped || (config.include && !globMatcher(config.include)(path))) return undefined;
   return kindFinder(config)(path)?.id;
@@ -66,8 +73,20 @@ export async function discover(
   const kindOf = kindFinder(config);
 
   const files = new Map<string, FoundFile>();
-  const outside = new Map<string, FoundFile>();
+  const outside = new Map<string, { path: string; isFolder: boolean }>();
   const skipped: SkippedPath[] = [];
+
+  function skip(path: string, error: unknown): void {
+    signal?.throwIfAborted();
+    skipped.push({ path, reason: error instanceof Error ? error.message : String(error) });
+  }
+
+  /** Whether a tool looks for instructions in a folder with this path. "SKILL.md" alone can be anywhere. */
+  const isInstructionFolder = (path: string) =>
+    ["a.md", "a.mdc", "a/SKILL.md", "rules/a.md", "rules/a.mdc"].some((inside) => {
+      const kind = builtInKind(`${path}/${inside}`);
+      return kind !== undefined && kind.id !== "skill";
+    });
 
   async function addFile(path: string, realPath: string, kind: FileKind | undefined): Promise<void> {
     if (kind && included(path)) files.set(path, { path, kind, realPath });
@@ -81,22 +100,27 @@ export async function discover(
       const real = await host.realPath(absolute);
       if (real === null || parents.includes(real)) return;
       const chain = [...parents, real];
-      const realFolder = relativeInside(root, real, host.caseSensitive) ?? folder;
+      const realFolder = relativeInside(root, real, host.caseSensitive);
+      if (realFolder === null) return;
       const entries = await host.readDir(absolute);
       await Promise.all(
         entries.map(async (entry) => {
           const path = folder === "" ? entry.name : `${folder}/${entry.name}`;
-          if (SKIPPED_FOLDERS.has(entry.name) || ignored(path) || ignored(`${path}/`)) return;
+          if (isSkippedFolder(path) || ignored(path) || ignored(`${path}/`)) return;
+          // Linux and macOS allow this. Read as a separator, the name could lead out of the workspace.
+          if (entry.name.includes("\\")) {
+            if (entry.type !== "file" || kindOf(path)) skip(path, "Names with a backslash are not supported");
+            return;
+          }
           if (entry.type === "directory") await scan(path, chain);
-          else if (entry.type === "symlink") await followSymlink(path, chain);
+          else if (entry.type === "symlink") await followSymlink(path, chain).catch((error) => skip(path, error));
           else if (entry.type === "file") {
             await addFile(path, realFolder === "" ? entry.name : `${realFolder}/${entry.name}`, kindOf(path));
           }
         }),
       );
     } catch (error) {
-      signal?.throwIfAborted();
-      skipped.push({ path: folder || ".", reason: error instanceof Error ? error.message : String(error) });
+      skip(folder || ".", error);
     }
   }
 
@@ -104,15 +128,16 @@ export async function discover(
     const kind = kindOf(path);
     const real = await host.realPath(join(root, path));
     if (real === null) {
-      if (kind) skipped.push({ path, reason: "The symlink points to nothing" });
+      if (kind || isInstructionFolder(path)) skip(path, "The symlink points to nothing");
       return;
     }
     const realPath = relativeInside(root, real, host.caseSensitive);
+    const info = await host.stat(real);
     if (realPath === null) {
-      if (kind && included(path)) outside.set(path, { path, kind, realPath: real });
+      const isFolder = info?.type === "directory";
+      if (isFolder ? isInstructionFolder(path) : kind && included(path)) outside.set(path, { path, isFolder });
       return;
     }
-    const info = await host.stat(real);
     if (info?.type === "directory") await scan(path, parents);
     else if (info?.type === "file") await addFile(path, realPath, kind);
   }
@@ -120,14 +145,17 @@ export async function discover(
   const folders: string[] = [];
   if (paths.length === 0) await scan("");
   for (const given of paths) {
-    const path =
+    const written =
       relativeInside(givenRoot, given, host.caseSensitive) ?? relativeInside(root, given, host.caseSensitive);
-    if (path === null) throw new PathError(`${given} is outside the workspace`);
-    const real = await host.realPath(join(root, path));
+    if (written === null) throw new PathError(`${given} is outside the workspace`);
+    const real = await host.realPath(join(root, written));
     const info = real === null ? null : await host.stat(real);
     if (real === null || info === null) throw new PathError(`${given} does not exist`);
     const realPath = relativeInside(root, real, host.caseSensitive);
     if (realPath === null) throw new PathError(`${given} is a symlink to a path outside the workspace`);
+    // On Windows and macOS "claude.md" opens CLAUDE.md, but only the real name tells which kind of file it is.
+    const isSameName = !host.caseSensitive && realPath.toLowerCase() === written.toLowerCase();
+    const path = isSameName ? realPath : written;
     if (info.type === "directory") {
       await scan(path);
       folders.push(path);

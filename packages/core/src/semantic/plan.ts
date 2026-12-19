@@ -2,6 +2,7 @@ import type { FoundFile } from "../discover.js";
 import { TextDocument } from "../document.js";
 import { estimateTokens } from "../file-rules.js";
 import { CAN_HOLD_IMPORTS, checkImports } from "../import-rules.js";
+import { importSyntax, mayBeSent } from "../kinds.js";
 import { dirname } from "../paths.js";
 import { numberLines } from "../quotes.js";
 import { type Redacted, redact } from "../secrets.js";
@@ -80,7 +81,8 @@ interface LoadSet {
 }
 
 async function loadSets({ workspace, files, signal }: PlanOptions): Promise<LoadSet[]> {
-  const loaded = files.filter((file) => file.kind.loadsTogether);
+  const present = new Set(files.map((file) => file.path));
+  const loaded = files.filter(({ path, kind }) => kind.loadsTogether && !isReplaced(path, present));
   const groups = new Map<string, { tool: string; folder: string }>();
   for (const { path, kind } of loaded) {
     const folder = scopeFolder(path);
@@ -88,8 +90,9 @@ async function loadSets({ workspace, files, signal }: PlanOptions): Promise<Load
   }
 
   const withImports = async (file: FoundFile) => {
-    if (!file.kind.imports) return [file.path];
-    const { loaded: imported } = await checkImports(workspace, file.path, file.kind.imports, signal);
+    const syntax = importSyntax(file.kind, file.path);
+    if (!syntax) return [file.path];
+    const { loaded: imported } = await checkImports(workspace, file.path, syntax, signal);
     return [file.path, ...imported.filter((path) => path !== file.path && CAN_HOLD_IMPORTS.test(path))];
   };
 
@@ -103,6 +106,15 @@ async function loadSets({ workspace, files, signal }: PlanOptions): Promise<Load
     sets.push({ tool, folder, paths: [...new Set(paths)] });
   }
   return sets;
+}
+
+/** True when another file is there that its tool reads in place of this one. */
+function isReplaced(path: string, present: ReadonlySet<string>): boolean {
+  // Codex reads at most one file per folder, and Devin Desktop prefers its new folder to the old one.
+  const other = path
+    .replace(/(^|\/)AGENTS\.md$/, "$1AGENTS.override.md")
+    .replace(/(^|\/)\.windsurf\/global_rules\.md$/, "$1.devin/global_rules.md");
+  return other !== path && present.has(other);
 }
 
 /** The folder a file applies to: "pkg" for both pkg/CLAUDE.md and pkg/.claude/rules/a.md. */
@@ -121,8 +133,9 @@ async function selectFiles({ workspace, maxInputTokens }: PlanOptions, paths: re
   const leftOut: string[] = [];
   let tokens = 0;
   for (const path of paths) {
-    const source = await workspace.read(path);
-    if (source.document.text.trim() === "") continue;
+    // The offline check has already named the files that cannot be read.
+    const source = await workspace.read(path).catch(() => null);
+    if (!source || source.document.text.trim() === "" || !mayBeSent(source.realPath)) continue;
     const redacted = redact(source.document.text);
     const numberedText = numberLines(redacted.text);
     const size = estimateTokens(numberedText);

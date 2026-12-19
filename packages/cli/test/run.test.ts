@@ -88,6 +88,17 @@ describe("formats", () => {
     expect(validate.errors).toBeNull();
   });
 
+  test("neither can what goes to the error output", async () => {
+    const config = JSON.stringify({ "\u001b[2J\n::error::x": 1 });
+    const { code, stderr } = await cli(workspace({ "linejudge.config.json": config }));
+    expect(code).toBe(2);
+    expect(stderr).not.toContain("\u001b");
+    expect(stderr).not.toMatch(/^::error/m);
+    const named = await cli(workspace({}), "\u001b[2J.md");
+    expect(named.stderr).toContain("does not exist");
+    expect(named.stderr).not.toContain("\u001b");
+  });
+
   test("pretty output cannot be used to send control codes to the terminal", () => {
     const range = { line: 0, character: 0, endLine: 0, endCharacter: 0 };
     const message = "\u001b]0;hi\u0007";
@@ -103,6 +114,16 @@ describe("exit codes", () => {
     const stdout = "2 files checked, no problems found.\n";
     expect(await cli(here("fixtures/clean"))).toEqual({ code: 0, stdout, stderr: "" });
     expect(await cli(workspace({}))).toEqual({ code: 0, stdout: "No instruction files found.\n", stderr: "" });
+  });
+
+  test("1 when an instruction file could not be checked, because silence would look like a clean result", async () => {
+    const folder = workspace({ "CLAUDE.md": "x".repeat(4 * 1024 * 1024 + 1), "AGENTS.md": "Use npm.\n" });
+    const pretty = await cli(folder);
+    expect(pretty.code).toBe(1);
+    expect(pretty.stdout).toBe("1 file checked, no problems found. 1 file could not be checked.\n");
+    expect(pretty.stderr).toContain("Not checked: CLAUDE.md (The file is larger than 4 MiB");
+    const sarif = JSON.parse((await cli(folder, "--format", "sarif")).stdout);
+    expect(sarif.runs[0].invocations[0].executionSuccessful).toBe(false);
   });
 
   test("--fail-on decides which severities fail the run", async () => {

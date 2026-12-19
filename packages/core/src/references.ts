@@ -22,7 +22,7 @@ export function findImports(text: string, opaque: readonly Span[], bodyStart = 0
   for (const match of text.matchAll(/(?<=^|[\s(])@((?:\\ |[^\s\\`"'<>])+)/gm)) {
     const start = match.index;
     if (start < bodyStart || opaque.some((span) => start >= span.start && start < span.end)) continue;
-    const written = (match[1] ?? "").replace(/[.,;:!?)\]}*_]+$/, "");
+    const written = withoutEnd(match[1] ?? "");
     const path = (written.split("#")[0] ?? "").replaceAll("\\ ", " ");
     if (path === "" || path.includes("@")) continue;
     found.push({ start, end: start + 1 + written.length, path, explicit: isExplicitPath(path) });
@@ -30,7 +30,16 @@ export function findImports(text: string, opaque: readonly Span[], bodyStart = 0
   return found;
 }
 
+/** Cuts off the punctuation of the sentence. A regular expression would take minutes for a long row of dots. */
+function withoutEnd(text: string): string {
+  let end = text.length;
+  while (end > 0 && ".,;:!?)]}*_".includes(text.charAt(end - 1))) end--;
+  return text.slice(0, end);
+}
+
 function isExplicitPath(path: string): boolean {
+  // "@docs/{feature}.md" and "@docs/*.md" describe many files.
+  if (/[{}*$]/.test(path)) return false;
   // "@/components" is a common TypeScript alias, so a leading slash proves nothing.
   if (/^(?:\.{1,2}|~|[A-Za-z]:)\//.test(path)) return true;
   return DOCUMENT_EXTENSION.test(path) || DATA_FILE.test(path);

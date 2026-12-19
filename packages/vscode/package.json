@@ -48,12 +48,18 @@
     "workspaceContains:**/*.instructions.md",
     "workspaceContains:**/*.prompt.md",
     "workspaceContains:**/*.agent.md",
+    "workspaceContains:**/.github/agents/*.md",
     "workspaceContains:**/AGENTS.md",
     "workspaceContains:**/AGENTS.override.md",
     "workspaceContains:**/AGENTS.local.md",
     "workspaceContains:**/AGENT.md",
     "workspaceContains:**/GEMINI.md",
-    "workspaceContains:linejudge.config.json"
+    "workspaceContains:linejudge.config.json",
+    "onLanguage:markdown",
+    "onLanguage:instructions",
+    "onLanguage:prompt",
+    "onLanguage:chatagent",
+    "onLanguage:skill"
   ],
   "capabilities": {
     "untrustedWorkspaces": {

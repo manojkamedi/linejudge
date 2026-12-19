@@ -45,6 +45,32 @@ describe("broken-reference", () => {
     expect(diagnostics[0]?.message).toContain("exists at the workspace root");
   });
 
+  test("marks the target of a link whose label is the same text", async () => {
+    const text = "See [docs/setup.md](docs/setup.md).\n";
+    expect(brief((await lintTree({ "CLAUDE.md": text })).diagnostics)).toEqual(["CLAUDE.md:1:21 broken-reference"]);
+  });
+
+  test("resolves from the real file or from the link to it, whichever works", async () => {
+    const { diagnostics } = await lintTree({
+      "shared/rules/a.md": "[style](../style.md) [gone](../gone.md)",
+      "shared/style.md": "x",
+      ".claude/rules": { link: "/repo/shared/rules" },
+      ".github/copilot-instructions.md": { link: "/repo/AGENTS.md" },
+      "AGENTS.md": "[style](shared/style.md)",
+    });
+    expect(brief(diagnostics)).toEqual([".claude/rules/a.md:1:29 broken-reference"]);
+  });
+
+  test("does not take a template or a commented example for an import", async () => {
+    const text = "Read @docs/{feature}.md and @docs/*.md.\n\n<div>\n<!-- @gone.md -->\n</div>\n";
+    expect((await lintTree({ "CLAUDE.md": text })).diagnostics).toEqual([]);
+  });
+
+  test("does not expect imports in files that no tool expands them in", async () => {
+    const tree = { "AGENTS.override.md": "@gone.md", "AGENTS.local.md": "@gone.md" };
+    expect((await lintTree(tree)).diagnostics).toEqual([]);
+  });
+
   test("checks imports inside imported files", async () => {
     const { diagnostics } = await lintTree({ "CLAUDE.md": "@docs/a.md", "docs/a.md": "@b.md" });
     expect(brief(diagnostics)).toEqual(["docs/a.md:1:1 broken-reference"]);
@@ -74,6 +100,19 @@ describe("outside-workspace", () => {
     expect(files).toEqual([]);
     expect(host.opened).toEqual([]);
   });
+});
+
+test("mentions a linked folder of instructions that leads outside, and one that leads nowhere", async () => {
+  const { diagnostics, skipped, host } = await lintTree({
+    ".claude/rules/shared": { link: "/home/shared" },
+    "/home/shared/a.md": "private",
+    ".cursor/rules": { link: "/gone" },
+    "data/big": { link: "/home/shared" },
+  });
+  expect(brief(diagnostics)).toEqual([".claude/rules/shared:1:1 outside-workspace"]);
+  expect(diagnostics[0]?.message).toContain("This folder is a symlink to a path outside the workspace");
+  expect(skipped).toEqual([{ path: ".cursor/rules", reason: "The symlink points to nothing" }]);
+  expect(host.opened).toEqual([]);
 });
 
 describe("imports", () => {
@@ -194,6 +233,35 @@ describe("invalid-frontmatter", () => {
     ]);
   });
 
+  test("reports every mistake of a file, not only the first", async () => {
+    expect(await check(".github/skills/x/SKILL.md", "license: MIT")).toHaveLength(2);
+  });
+
+  test("leaves notes beside Claude Code's subagents alone", async () => {
+    const tree = {
+      ".claude/agents/README.md": "# Our agents",
+      ".claude/agents/notes.md": "---\nmodel: opus\n---\nNotes",
+    };
+    expect((await lintTree(tree)).diagnostics).toEqual([]);
+  });
+
+  test("accepts what Claude Code and VS Code read although it is not strict YAML", async () => {
+    expect(await check(".claude/commands/a.md", "argument-hint: [filename] [format]")).toEqual([]);
+    expect(await check(".claude/skills/x/SKILL.md", "name: 3000\ndescription: Triggers include: X, Y")).toEqual([]);
+    expect(await check(".claude/agents/a.md", "name: a\ndescription: Use it for: x: y\nmodel: opus")).toEqual([]);
+    for (const path of ["a.instructions.md", "a.prompt.md", ".github/agents/a.agent.md"]) {
+      expect(await check(path, "description: Python: style rules"), path).toEqual([]);
+    }
+    expect(await check(".claude/skills/x/SKILL.md", "user-invocable: No\ndisable-model-invocation: OFF")).toEqual([]);
+  });
+
+  test("still points at the right place after such a value", async () => {
+    expect(await check("x.agent.md", "description: Python: style\nuser-invocable: maybe")).toEqual([
+      'maybe | Frontmatter field "user-invocable" must be true or false.',
+    ]);
+    expect((await check(".claude/commands/a.md", 'description: a: b\nmodel: "x'))[0]).toContain("not valid YAML");
+  });
+
   test("accepts the unquoted globs that Cursor writes itself", async () => {
     expect(await check(".cursor/rules/a.mdc", "globs: **/*.ts,*.tsx\nalwaysApply: false")).toEqual([]);
     expect(await check(".cursor/rules/a.mdc", "description:\nglobs:\nalwaysApply: true")).toEqual([]);
@@ -211,8 +279,8 @@ describe("invalid-frontmatter", () => {
   });
 
   test("requires frontmatter only where the tool does", async () => {
-    const { diagnostics } = await lintTree({ ".claude/agents/a.md": "Body", ".claude/rules/a.md": "Body" });
-    expect(brief(diagnostics)).toEqual([".claude/agents/a.md:1:1 invalid-frontmatter"]);
+    const { diagnostics } = await lintTree({ ".github/skills/x/SKILL.md": "Body", ".claude/rules/a.md": "Body" });
+    expect(brief(diagnostics)).toEqual([".github/skills/x/SKILL.md:1:1 invalid-frontmatter"]);
   });
 
   test("ignores fields it does not know", async () => {
@@ -225,6 +293,18 @@ describe("duplicate-heading", () => {
     const { diagnostics } = await lintTree({ "AGENTS.md": "# A\n\n## Testing\n\nx\n\n## testing\n\ny\n" });
     expect(brief(diagnostics)).toEqual(["AGENTS.md:7:1 duplicate-heading"]);
     expect(diagnostics[0]?.related?.range.line).toBe(2);
+  });
+
+  test("does not count headings inside quotes and lists", async () => {
+    const text = "**Before:**\n\n> ## Release Notes\n\n**After:**\n\n> ## Release notes\n\n- # a\n- # a\n";
+    expect((await lintTree({ "AGENTS.md": text })).diagnostics).toEqual([]);
+  });
+
+  test("compares headings by their words, also with emphasis", async () => {
+    const { diagnostics } = await lintTree({ "AGENTS.md": "## **Testing**\n\nx\n\n## Testing\n\ny\n" });
+    expect(diagnostics.map(({ message }) => message)).toEqual([
+      'The heading "Testing" is already used on line 1. Merge the two sections or rename one.',
+    ]);
   });
 
   test("allows the same heading under different parents", async () => {
@@ -261,6 +341,22 @@ describe("which files are checked", () => {
     expect(files.map((file) => file.path)).toEqual(["src/CLAUDE.md"]);
   });
 
+  test("skips the worktrees that Claude Code keeps in the repository", async () => {
+    const path = ".claude/worktrees/pnpm-move/CLAUDE.md";
+    const { files } = await lintTree({ "CLAUDE.md": "x", [path]: "@gone.md" });
+    expect(files.map((file) => file.path)).toEqual(["CLAUDE.md"]);
+    expect(instructionKind(path, DEFAULT_CONFIG)).toBeUndefined();
+  });
+
+  test("a pattern for more files finds hidden ones only when it names them", async () => {
+    const tree = { ".env": "x", "a.txt": "x", ".team/b.txt": "x" };
+    const kind = "instructions";
+    const all = await lintTree(tree, { customGlobs: [{ glob: "**/*", kind }] });
+    expect(all.files.map((file) => file.path)).toEqual(["a.txt"]);
+    const named = await lintTree(tree, { customGlobs: [{ glob: ".team/*.txt", kind }] });
+    expect(named.files.map((file) => file.path)).toEqual([".team/b.txt"]);
+  });
+
   test("a single path gets the same answer as a scan", async () => {
     const config = { ...DEFAULT_CONFIG, ignore: ["vendor/**", "*.local.md"], include: ["**/*.md"] };
     const paths = ["CLAUDE.md", "a/AGENTS.md", "vendor/CLAUDE.md", "node_modules/x/CLAUDE.md", "CLAUDE.local.md"];
@@ -280,7 +376,7 @@ describe("which files are checked", () => {
 
   test("checks a file named directly even when no kind matches it", async () => {
     const { files } = await lintTree({ "notes.md": "x", "CLAUDE.md": "x" }, {}, ["/repo/notes.md"]);
-    expect(files).toEqual([{ path: "notes.md", kind: "instructions" }]);
+    expect(files).toEqual([{ path: "notes.md", kind: "instructions", imports: [] }]);
   });
 
   test("accepts paths below a workspace that is itself reached through a link", async () => {

@@ -7,6 +7,8 @@ export interface ImportSyntax {
   tool: string;
   /** How many imports deep the tool follows. */
   maxDepth: number;
+  /** The only file name of this kind in which the tool expands imports. */
+  onlyIn?: string;
 }
 
 export interface SizeLimits {
@@ -38,16 +40,18 @@ function message(expected: string) {
 const text = z.string({ error: message("text") });
 const filledText = text.trim().min(1, { error: "must not be empty" });
 const flag = z.boolean({ error: message("true or false") });
-/** Claude Code also accepts these spellings, which YAML 1.2 reads as text or numbers. */
-const looseFlag = z.union([z.boolean(), z.enum(["yes", "no", "on", "off"]), z.literal(0), z.literal(1)], {
+/** Claude Code also accepts these spellings in any letter case, which YAML 1.2 reads as text or numbers. */
+const looseFlag = z.union([z.boolean(), z.string().regex(/^(?:yes|no|on|off)$/i), z.literal(0), z.literal(1)], {
   error: message("true or false"),
 });
+/** Claude Code turns a bare number such as "name: 3000" into text. */
+const looseText = z.union([z.string(), z.number()], { error: message("text") });
 const textOrList = z.union([z.string(), z.array(z.string())], { error: message("text or a list of text") });
 
 const fields = (shape: z.ZodRawShape) => z.looseObject(shape);
 
 const claudeSkillFields = {
-  description: text.optional(),
+  description: looseText.optional(),
   when_to_use: text.optional(),
   "disable-model-invocation": looseFlag.optional(),
   "user-invocable": looseFlag.optional(),
@@ -57,6 +61,8 @@ const claudeSkillFields = {
 };
 
 const UNQUOTED_GLOBS = ["globs", "applyTo"];
+/** Claude Code and VS Code read "description: Use it for: x" and "argument-hint: [a] [b]" as plain text. */
+const isLenient = true;
 
 // --- Tool behaviour. Sources and check dates are listed in docs/SOURCES.md. ---
 
@@ -81,7 +87,7 @@ export const FILE_KINDS: readonly FileKind[] = [
     loadsTogether: false,
     label: "Claude Code skill",
     patterns: ["**/.claude/skills/**/SKILL.md"],
-    frontmatter: { schema: fields({ name: text.optional(), ...claudeSkillFields }) },
+    frontmatter: { isLenient, schema: fields({ name: looseText.optional(), ...claudeSkillFields }) },
     limits: SKILL_LIMITS,
   },
   {
@@ -90,7 +96,7 @@ export const FILE_KINDS: readonly FileKind[] = [
     loadsTogether: true,
     label: "Claude Code rule",
     patterns: ["**/.claude/rules/**/*.md"],
-    frontmatter: { schema: fields({ paths: textOrList.optional() }) },
+    frontmatter: { isLenient, schema: fields({ paths: textOrList.optional() }) },
     imports: CLAUDE_IMPORTS,
   },
   {
@@ -100,7 +106,9 @@ export const FILE_KINDS: readonly FileKind[] = [
     label: "Claude Code subagent",
     patterns: ["**/.claude/agents/**/*.md"],
     frontmatter: {
-      required: true,
+      isLenient,
+      // Without a name, Claude Code takes the file for a note beside the subagents.
+      onlyWith: "name",
       schema: fields({
         name: filledText.max(256, { error: "must be at most 256 characters" }),
         description: filledText,
@@ -116,7 +124,7 @@ export const FILE_KINDS: readonly FileKind[] = [
     loadsTogether: false,
     label: "Claude Code command",
     patterns: ["**/.claude/commands/**/*.md"],
-    frontmatter: { schema: fields(claudeSkillFields) },
+    frontmatter: { isLenient, schema: fields(claudeSkillFields) },
   },
   {
     id: "skill",
@@ -198,6 +206,7 @@ export const FILE_KINDS: readonly FileKind[] = [
     label: "Copilot scoped instructions",
     patterns: ["**/*.instructions.md"],
     frontmatter: {
+      isLenient,
       schema: fields({ name: text.optional(), description: text.optional(), applyTo: text.optional() }),
       unquotedGlobKeys: UNQUOTED_GLOBS,
     },
@@ -209,6 +218,7 @@ export const FILE_KINDS: readonly FileKind[] = [
     label: "Copilot prompt",
     patterns: ["**/*.prompt.md"],
     frontmatter: {
+      isLenient,
       schema: fields({ name: text.optional(), description: text.optional(), agent: text.optional() }),
     },
   },
@@ -217,8 +227,9 @@ export const FILE_KINDS: readonly FileKind[] = [
     tool: "copilot",
     loadsTogether: false,
     label: "Copilot custom agent",
-    patterns: ["**/*.agent.md"],
+    patterns: ["**/*.agent.md", "**/.github/agents/*.md"],
     frontmatter: {
+      isLenient,
       schema: fields({
         name: text.optional(),
         description: text.optional(),
@@ -236,7 +247,8 @@ export const FILE_KINDS: readonly FileKind[] = [
     loadsTogether: true,
     label: "Shared agent instructions",
     patterns: ["**/AGENTS.md", "**/AGENTS.override.md", "**/AGENTS.local.md", "**/AGENT.md"],
-    imports: CLAUDE_IMPORTS,
+    // Claude Code does not read the other three, and the tools that do have no imports.
+    imports: { ...CLAUDE_IMPORTS, onlyIn: "AGENTS.md" },
     limits: { maxBytes: 32 * 1024, reason: "Codex stops reading project instructions at 32 KiB by default" },
   },
   {
@@ -266,8 +278,22 @@ export function kindById(id: string): FileKind | undefined {
 
 export type Matcher = (path: string) => boolean;
 
-export function globMatcher(patterns: readonly string[]): Matcher {
-  return patterns.length === 0 ? () => false : picomatch([...patterns], { dot: true });
+/** With `dot`, wildcards also match hidden files and folders. */
+export function globMatcher(patterns: readonly string[], { dot = true } = {}): Matcher {
+  return patterns.length === 0 ? () => false : picomatch([...patterns], { dot });
+}
+
+const TEXT_FILE = /\.(?:md|mdx|mdc|markdown|txt)$/i;
+
+/** False for a file such as .env, which a link with a harmless name can lead to. */
+export function mayBeSent(realPath: string): boolean {
+  return TEXT_FILE.test(realPath) || builtInKind(realPath) !== undefined;
+}
+
+/** The import rules for one file, or undefined when its tool expands none in it. */
+export function importSyntax({ imports }: FileKind, path: string): ImportSyntax | undefined {
+  const isRead = !imports?.onlyIn || path.slice(path.lastIndexOf("/") + 1) === imports.onlyIn;
+  return isRead ? imports : undefined;
 }
 
 const KIND_MATCHERS = FILE_KINDS.map((kind) => ({ kind, matches: globMatcher(kind.patterns) }));

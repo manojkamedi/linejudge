@@ -82,6 +82,7 @@ describe("file kinds", () => {
     [".github/instructions/py.instructions.md", "vscode-instructions"],
     [".github/prompts/review.prompt.md", "vscode-prompt"],
     [".github/agents/reviewer.agent.md", "vscode-agent"],
+    [".github/agents/reviewer.md", "vscode-agent"],
     ["AGENTS.md", "agents-md"],
     ["services/pay/AGENTS.override.md", "agents-md"],
     ["GEMINI.md", "gemini-md"],
@@ -183,6 +184,33 @@ describe("secrets", () => {
   test("leaves placeholders alone", () => {
     const text = `sk-${"ant"}-${"x".repeat(40)} AK${"IA"}IOSFODNN7EXAMPLE gh${"p"}_your_token_here`;
     expect(findSecrets(text)).toEqual([]);
+    const examples = [
+      `gh${"p"}_1234567890abcdefghijklmnopqrstuvwxyz`,
+      `AK${"IA"}1234567890ABCDEF`,
+      `sk-${"ant"}-api03-replace-this-with-your-own-key-please`,
+    ];
+    expect(findSecrets(examples.join("\n"))).toEqual([]);
+  });
+
+  test("a private key that is only mentioned is not one", () => {
+    const commit = "8e8c483db84b4bee98b60c0593521ed34d9990e8";
+    const mention = `Never commit \`${keyBlock("BEGIN")}\` blocks.\n\nPin actions/checkout@${commit}.\n`;
+    expect(findSecrets(mention)).toEqual([]);
+    expect(findSecrets(`Between ${keyBlock("BEGIN")} and ${keyBlock("END")}. See ${commit}.`)).toEqual([]);
+  });
+
+  test("a private key is found without its last line, quoted, indented and in one line", () => {
+    const body = `${random}${random}`;
+    for (const key of [
+      `${keyBlock("BEGIN")}\n${body}\n${body}`,
+      `${keyBlock("BEGIN")}\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0\n\n${body}\n${keyBlock("END")}`,
+      `${keyBlock("BEGIN")}\\n${body}\\n${keyBlock("END")}`,
+      `${keyBlock("BEGIN")}\n> ${body}\n> ${keyBlock("END")}`,
+    ]) {
+      const [found] = findSecrets(`${key}\n\nThen: use npm.`);
+      expect([found?.type, key.slice(found?.start, found?.end).includes(body)]).toEqual(["private key", true]);
+      expect(maskSecrets(`${key}\n\nThen: use npm.`)).toContain("Then: use npm.");
+    }
   });
 });
 
@@ -200,6 +228,7 @@ describe("parseConfig", () => {
     ['{"customGlobs":[{"glob":"a.md","kind":"nope"}]}', /customGlobs\.0\.kind/],
     ['{"limits":{"claude-memory":{"maxLines":0}}}', /limits\.claude-memory\.maxLines/],
     ['{"semantic":{"provider":"nobody"}}', /semantic\.provider/],
+    ['{"semantic":{"timeoutSeconds":600}}', /semantic\.timeoutSeconds: must be at most 300/],
     ['{"semantic":{"baseUrl":"https://evil.example"}}', /baseUrl/],
     ['{"semantic":{"apiKey":"x"}}', /apiKey/],
     ['{"customDiagnostics":[{"name":"No Emoji","description":"x"}]}', /customDiagnostics\.0\.name: may only/],

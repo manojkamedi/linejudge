@@ -31,7 +31,8 @@ export function formatSarif(result: LintResult, version: string): string {
         columnKind: "utf16CodeUnits",
         invocations: [
           {
-            executionSuccessful: true,
+            // False when an instruction file exists and could not be checked.
+            executionSuccessful: !result.skipped.some(({ kind }) => kind),
             toolExecutionNotifications: result.skipped.map(({ path, reason }) => ({
               level: "warning",
               message: { text: `Not checked: ${path} (${reason})` },

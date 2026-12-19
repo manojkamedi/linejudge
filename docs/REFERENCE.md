@@ -17,10 +17,11 @@
 | Exit code | Meaning                                                                                    |
 | --------- | ------------------------------------------------------------------------------------------ |
 | 0         | No problem reached the `--fail-on` level                                                   |
-| 1         | At least one problem did. Reports marked as unverified do not count.                       |
+| 1         | At least one problem did, or an instruction file could not be checked                      |
 | 2         | Wrong usage, a mistake in the configuration, or a model service that gave no usable answer |
 
-The findings go to the standard output. Files that could not be checked are named on the error output. JSON positions
+Reports marked as unverified never make a run fail. The findings go to the standard output. Files that could not be
+checked are named on the error output. JSON positions
 count from zero, as editors do. SARIF positions count from one, as the standard requires.
 
 ## Files
@@ -42,9 +43,10 @@ count from zero, as editors do. SARIF positions count from one, as the standard 
 | `copilot-instructions` | `.github/copilot-instructions.md`                                       |                |
 | `vscode-instructions`  | `*.instructions.md`                                                     |                |
 | `vscode-prompt`        | `*.prompt.md`                                                           |                |
-| `vscode-agent`         | `*.agent.md`                                                            |                |
+| `vscode-agent`         | `*.agent.md`, `.github/agents/*.md`                                     |                |
 
-They are found in every folder, except in `node_modules`, `.git`, `dist`, `build`, `out` and `.venv`. The limits are
+They are found in every folder, except in `node_modules`, `.git`, `dist`, `build`, `out`, `.venv` and
+`.claude/worktrees`. The limits are
 those that the tools document. [The sources](SOURCES.md#instruction-files) say where.
 
 ## Configuration
@@ -52,15 +54,18 @@ those that the tools document. [The sources](SOURCES.md#instruction-files) say w
 `linejudge.config.json` in the folder you run from. Every setting is optional. A setting that linejudge does not know is
 an error, so a typing mistake does not go unnoticed.
 
-| Setting             | Meaning                                                                                                                                                                                                         |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `include`           | Check only files that match these patterns                                                                                                                                                                      |
-| `ignore`            | Skip files and folders that match these patterns                                                                                                                                                                |
-| `customGlobs`       | Check more files, for example `[{ "glob": "docs/agent/*.md", "kind": "instructions" }]`. `kind` is a name from the table above, or `instructions` for plain text.                                               |
-| `rules`             | The level of each rule: `error`, `warning`, `info` or `off`                                                                                                                                                     |
-| `limits`            | Your own size limits by name, for example `{ "claude-memory": { "maxLines": 300 } }`. There are `maxLines`, `maxTokens` and `maxBytes`. They replace the built-in limit.                                        |
-| `semantic`          | For model checks: `provider`, `model`, `timeoutSeconds` for one request (60), `maxInputTokens` for one request (100,000) and `temperature`, which is only sent when you set it and which Claude does not accept |
-| `customDiagnostics` | Your own rules, see below                                                                                                                                                                                       |
+| Setting             | Meaning                                                                                                                                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `include`           | Check only files that match these patterns                                                                                                                                                                                   |
+| `ignore`            | Skip files and folders that match these patterns                                                                                                                                                                             |
+| `customGlobs`       | Check more files, for example `[{ "glob": "docs/agent/*.md", "kind": "instructions" }]`. `kind` is a name from the table above, or `instructions` for plain text.                                                            |
+| `rules`             | The level of each rule: `error`, `warning`, `info` or `off`                                                                                                                                                                  |
+| `limits`            | Your own size limits by name, for example `{ "claude-memory": { "maxLines": 300 } }`. There are `maxLines`, `maxTokens` and `maxBytes`. They replace the built-in limit.                                                     |
+| `semantic`          | For model checks: `provider`, `model`, `timeoutSeconds` for one request (60, at most 300), `maxInputTokens` for one request (100,000) and `temperature`, which is only sent when you set it and which Claude does not accept |
+| `customDiagnostics` | Your own rules, see below                                                                                                                                                                                                    |
+
+A pattern may use `*`, `**`, `?`, `[ab]` and `{a,b}`, but no parentheses. In `customGlobs`, a hidden file such as `.env` is
+only found by a pattern that names it.
 
 ### Your own rules
 
@@ -86,7 +91,8 @@ They run with every `--semantic` check, one file at a time, and are reported as 
 | `ollama`     | your own computer                                         | none                           |
 | `custom`     | `LINEJUDGE_BASE_URL`, any server with an OpenAI-style API | `LINEJUDGE_API_KEY`, if needed |
 
-Keys and the address of your own server are read from environment variables only. Two more variables are optional:
+The command line reads keys and the address of your own server from environment variables only. The editor keeps keys in
+its secret storage and the address in your own settings. Two more variables are optional:
 
 | Variable              | Meaning                                                                 |
 | --------------------- | ----------------------------------------------------------------------- |
@@ -104,7 +110,7 @@ Keys and the address of your own server are read from environment variables only
 | `provider`, `model` | As on the command line                                        | from the configuration    |
 | `version`           | The version of linejudge on npm                               | the version of the action |
 
-The output `sarif-file` is the path of the report. When the run itself fails, there is no report.
+The output `sarif-file` is the path of the report. When the run itself fails, there is no report and the output is empty.
 
 This workflow checks every push and pull request, and shows the problems in GitHub's code scanning:
 
@@ -114,6 +120,7 @@ on: [push, pull_request]
 permissions:
   contents: read
   security-events: write # to upload the report
+  actions: read # only needed in a private repository
 jobs:
   linejudge:
     runs-on: ubuntu-latest
@@ -126,6 +133,8 @@ jobs:
         with:
           sarif_file: ${{ steps.linejudge.outputs.sarif-file }}
 ```
+
+In a private repository, code scanning needs GitHub Code Security.
 
 To add model checks, set `semantic: true`, `provider` and `model`, and pass the API key with `env`. Answers are kept
 between runs. Please read the note on [pull requests from strangers](../SECURITY.md#in-github-actions) first.

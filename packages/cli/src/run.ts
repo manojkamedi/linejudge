@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import {
   CONFIG_FILE_NAME,
@@ -7,22 +6,21 @@ import {
   ConfigError,
   createFileCache,
   createNodeHost,
-  DEFAULT_CONFIG,
   defaultCacheFolder,
   type HttpFetch,
   type LintResult,
   lint,
+  loadConfig,
   PathError,
   PROVIDER_IDS,
   ProviderError,
-  parseConfig,
   providerFromEnvironment,
   type SemanticOptions,
   type Severity,
 } from "linejudge-core";
 import packageJson from "../package.json" with { type: "json" };
 import { formatJson } from "./format-json.js";
-import { formatPretty } from "./format-pretty.js";
+import { formatPretty, printable } from "./format-pretty.js";
 import { formatSarif } from "./format-sarif.js";
 
 export interface Io {
@@ -61,8 +59,8 @@ one, LINEJUDGE_API_KEY.
 
 Configuration is read from ${CONFIG_FILE_NAME} in the current folder.
 
-Exit codes: 0 nothing at the --fail-on level, 1 something was found, 2 wrong
-usage, wrong configuration or a provider error.
+Exit codes: 0 nothing at the --fail-on level, 1 something was found or a file
+could not be checked, 2 wrong usage, wrong configuration or a provider error.
 `;
 
 const FORMATS = ["pretty", "json", "sarif"] as const;
@@ -83,25 +81,29 @@ export async function run(args: string[], io: Io): Promise<number> {
       io.stdout(`${packageJson.version}\n`);
       return EXIT.clean;
     }
-    const config = await readConfig(io.cwd);
+    const host = createNodeHost();
+    const config = await loadConfig(host, io.cwd);
     const result = await lint({
-      host: createNodeHost(),
+      host,
       root: io.cwd,
       config,
       paths: options.paths.map((path) => resolve(io.cwd, path)),
       ...(options.semantic && { semantic: semanticOptions(options, config, io) }),
     });
     io.stdout(format(result, options.format, io.color));
-    for (const { path, reason } of result.skipped) io.stderr(`Not checked: ${path} (${reason})\n`);
+    for (const { path, reason } of result.skipped) io.stderr(`${printable(`Not checked: ${path} (${reason})`)}\n`);
     if (result.semantic) io.stderr(semanticSummary(result.semantic));
     const threshold = SEVERITIES.indexOf(options.failOn);
     const failed = result.diagnostics.some(
       (found) => found.verified !== false && SEVERITIES.indexOf(found.severity) >= threshold,
     );
-    return failed ? EXIT.findings : EXIT.clean;
+    // A file that could not be checked must not look like a clean one.
+    const isIncomplete = result.skipped.some(({ kind }) => kind);
+    return failed || isIncomplete ? EXIT.findings : EXIT.clean;
   } catch (error) {
     const expected = [UsageError, ConfigError, PathError, ProviderError].some((kind) => error instanceof kind);
-    const detail = error instanceof Error ? error.message : String(error);
+    const lines = (error instanceof Error ? error.message : String(error)).split("\n");
+    const detail = lines.map(printable).join("\n");
     io.stderr(expected ? `${detail}\n` : `linejudge stopped unexpectedly: ${detail}\n`);
     if (error instanceof UsageError) io.stderr("Run linejudge --help to see the options.\n");
     return EXIT.usage;
@@ -184,18 +186,6 @@ function oneOf<T extends string>(option: string, value: string, allowed: readonl
   const match = allowed.find((candidate) => candidate === value);
   if (match === undefined) throw new UsageError(`${option} must be one of ${allowed.join(", ")}, not "${value}"`);
   return match;
-}
-
-async function readConfig(folder: string): Promise<Config> {
-  let text: string;
-  try {
-    text = await readFile(join(folder, CONFIG_FILE_NAME), "utf8");
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return DEFAULT_CONFIG;
-    const detail = error instanceof Error ? error.message : String(error);
-    throw new ConfigError(`${CONFIG_FILE_NAME} could not be read: ${detail}`);
-  }
-  return parseConfig(text);
 }
 
 function format(result: LintResult, name: (typeof FORMATS)[number], color: boolean): string {

@@ -2,7 +2,7 @@ import { type Config, ConfigError, DEFAULT_CONFIG } from "./config.js";
 import { discover, type SkippedPath } from "./discover.js";
 import { checkEmpty, checkHeadings, checkKindFrontmatter, checkLinks, checkSecrets, checkSize } from "./file-rules.js";
 import { checkImports, type Finding } from "./import-rules.js";
-import type { FileKind } from "./kinds.js";
+import { type FileKind, importSyntax, mayBeSent } from "./kinds.js";
 import { toPosix } from "./paths.js";
 import { defaultSeverity } from "./rules.js";
 import { maskSecrets } from "./secrets.js";
@@ -23,7 +23,8 @@ export interface LintOptions {
 }
 
 export interface LintResult {
-  files: Array<{ path: string; kind: string }>;
+  /** The instruction files that were checked, with the files that their imports lead to. */
+  files: Array<{ path: string; kind: string; imports: string[] }>;
   diagnostics: Diagnostic[];
   /** Paths that could not be read, with the reason. */
   skipped: SkippedPath[];
@@ -50,28 +51,36 @@ export async function lint(options: LintOptions): Promise<LintResult> {
   const found = await discover(host, root, config, options.paths?.map(toPosix), signal, givenRoot);
   const workspace = new Workspace(host, root);
   const skipped = [...found.skipped];
-  const findings: Finding[] = found.outside.map(({ path }) => ({
+  const findings: Finding[] = found.outside.map(({ path, isFolder }) => ({
     ruleId: "outside-workspace",
     file: path,
     range: START,
-    message: "This file is a symlink to a path outside the workspace, so it was not read.",
+    message: isFolder
+      ? "This folder is a symlink to a path outside the workspace, so nothing in it was read."
+      : "This file is a symlink to a path outside the workspace, so it was not read.",
   }));
   const checked = new Set(found.files.map((file) => file.path));
   const imported = new Set<string>();
+  const files: LintResult["files"] = [];
 
   for (const { path, kind } of found.files) {
     signal?.throwIfAborted();
     try {
       const source = await workspace.read(path);
       findings.push(...(await checkFile(workspace, source, kind, config)));
-      if (!kind.imports) continue;
-      const imports = await checkImports(workspace, path, kind.imports, signal);
-      findings.push(...imports.findings);
-      skipped.push(...imports.skipped);
-      for (const loaded of imports.loaded) if (!checked.has(loaded)) imported.add(loaded);
+      const file = { path, kind: kind.id, imports: [] as string[] };
+      const syntax = importSyntax(kind, path);
+      if (syntax) {
+        const imports = await checkImports(workspace, path, syntax, signal);
+        findings.push(...imports.findings);
+        skipped.push(...imports.skipped);
+        file.imports = imports.loaded.filter((loaded) => loaded !== path);
+        for (const loaded of file.imports) if (!checked.has(loaded)) imported.add(loaded);
+      }
+      files.push(file);
     } catch (error) {
       signal?.throwIfAborted();
-      skipped.push({ path, reason: error instanceof Error ? error.message : String(error) });
+      skipped.push({ path, kind: kind.id, reason: error instanceof Error ? error.message : String(error) });
     }
   }
   // An imported file reaches the model too, so a credential in it matters as much.
@@ -86,19 +95,31 @@ export async function lint(options: LintOptions): Promise<LintResult> {
   const unread = new Map(skipped.map((entry) => [entry.path, entry]));
   const realPaths = new Map(found.files.map((file) => [file.path, file.realPath]));
   const result: LintResult = {
-    files: found.files.map(({ path, kind }) => ({ path, kind: kind.id })),
+    files,
     diagnostics: [],
     skipped: [...unread.values()],
   };
   if (options.semantic) {
-    const readable = found.files.filter((file) => file.realPath === file.path && !unread.has(file.path));
-    const model = await evaluate(workspace, readable, config, options.semantic, signal);
+    const readable = found.files.filter((file) => !unread.has(file.path) && mayBeSent(file.realPath));
+    const model = await evaluate(workspace, withoutSecondNames(readable), config, options.semantic, signal);
     findings.push(...model.findings);
     result.semantic = model.summary;
   }
   result.diagnostics = finish(findings, config, realPaths);
   return result;
 }
+
+/** CLAUDE.md is often a link to AGENTS.md, and the model needs each text only once. Keeps the real file if it is there. */
+function withoutSecondNames<T extends { path: string; realPath: string }>(files: readonly T[]): T[] {
+  const chosen = new Map<string, T>();
+  for (const file of files) {
+    if (!chosen.has(file.realPath) || file.path === file.realPath) chosen.set(file.realPath, file);
+  }
+  return files.filter((file) => chosen.get(file.realPath) === file);
+}
+
+/** Rules that can find several problems at one place. */
+const SEVERAL_AT_ONE_PLACE = new Set(["invalid-frontmatter", "oversized"]);
 
 async function checkFile(workspace: Workspace, source: SourceFile, kind: FileKind, config: Config): Promise<Finding[]> {
   const custom = config.limits[kind.id];
@@ -130,7 +151,8 @@ function finish(findings: Finding[], config: Config, realPaths: ReadonlyMap<stri
     if (suggestion !== undefined) diagnostic.suggestion = maskSecrets(suggestion);
     if (related) diagnostic.related = { ...related, message: maskSecrets(related.message) };
     // One import can be reached from several files. The first report is enough.
-    const key = finding.identity ?? JSON.stringify([realPaths.get(file) ?? file, ruleId, range]);
+    const detail = SEVERAL_AT_ONE_PLACE.has(ruleId) ? finding.message : "";
+    const key = finding.identity ?? JSON.stringify([realPaths.get(file) ?? file, ruleId, range, detail]);
     if (!unique.has(key)) unique.set(key, diagnostic);
   }
   return [...unique.values()].sort(

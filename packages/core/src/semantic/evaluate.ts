@@ -310,7 +310,8 @@ function toFinding(unit: Unit, raw: RawFinding): Finding {
     range: first.range,
     message: raw.message,
   };
-  if (raw.suggestion) finding.suggestion = raw.suggestion;
+  const suggestion = raw.suggestion && visible(raw.suggestion);
+  if (suggestion) finding.suggestion = suggestion;
   if (needsSecond && second) {
     const place = `${second.file.path}:${second.range.line + 1}`;
     finding.message += ` It conflicts with ${place}.`;
@@ -320,6 +321,11 @@ function toFinding(unit: Unit, raw: RawFinding): Finding {
     finding.identity = `conflict:${raw.ruleId}:${pair.join()}`;
   }
   return finding;
+}
+
+/** A suggestion can be applied with one click, so it must not hold text that nobody can see. Emoji need the two joiners. */
+function visible(text: string): string {
+  return text.replace(/(?![\t\n\r\u200C\u200D])[\p{Cc}\p{Cf}]/gu, "");
 }
 
 /** Models are asked for the short id, but some answer with the path. Both name one file exactly. */

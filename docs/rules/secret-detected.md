@@ -6,7 +6,7 @@ Default severity: error. Works offline.
 
 ## What it catches
 
-Credentials with a documented format: keys from Anthropic, OpenAI, OpenRouter, Google, AWS, Stripe and SendGrid, tokens from GitHub, GitLab, npm, Slack and Hugging Face, and private keys. Imported files are checked too. Placeholders such as `sk-ant-xxxx` are not reported.
+Credentials with a documented format: keys from Anthropic, OpenAI, OpenRouter, Google, AWS, Stripe and SendGrid, tokens from GitHub, GitLab, npm, Slack and Hugging Face, and private keys. Imported files are checked too. Placeholders such as `sk-ant-xxxx` and `ghp_1234567890abc...` are not reported, nor is a sentence that only mentions the first line of a private key.
 
 ## Example
 

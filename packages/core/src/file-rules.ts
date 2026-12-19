@@ -13,8 +13,9 @@ export async function checkLinks(workspace: Workspace, source: SourceFile): Prom
     const resolution = await workspace.resolve(source.path, path);
     if (resolution.status === "file" || resolution.status === "folder") continue;
 
-    const written = source.document.text.indexOf(link.url, link.start);
-    const found = written >= 0 && written < link.end;
+    // The last place, because the label can be the same text as the target.
+    const written = source.document.text.slice(link.start, link.end).lastIndexOf(link.url) + link.start;
+    const found = written >= link.start;
     const range = found
       ? source.document.rangeAt(written, written + link.url.length)
       : source.document.rangeAt(link.start, link.end);
@@ -77,11 +78,11 @@ export function checkKindFrontmatter(source: SourceFile, kind: FileKind): Findin
 export function checkHeadings(source: SourceFile): Finding[] {
   const findings: Finding[] = [];
   const seen = new Map<string, number>();
-  const parents: Array<{ level: number; key: string }> = [];
+  const parents: Array<{ level: number; index: number }> = [];
   source.markdown.headings.forEach((heading, index) => {
     while ((parents.at(-1)?.level ?? 0) >= heading.level) parents.pop();
     const name = heading.text.toLowerCase().replace(/\s+/g, " ");
-    const key = JSON.stringify([parents.at(-1)?.key ?? "", heading.level, name]);
+    const key = JSON.stringify([parents.at(-1)?.index ?? -1, heading.level, name]);
     const first = source.markdown.headings[seen.get(key) ?? -1];
     if (first && name !== "") {
       const firstRange = source.document.rangeAt(first.start, first.end);
@@ -93,7 +94,7 @@ export function checkHeadings(source: SourceFile): Finding[] {
         related: { file: source.path, range: firstRange, message: "First used here" },
       });
     } else seen.set(key, index);
-    parents.push({ level: heading.level, key: `${key}#${index}` });
+    parents.push({ level: heading.level, index });
   });
   return findings;
 }

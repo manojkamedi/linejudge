@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type HttpFetch, type HttpSettings, postJson, scrub, sleep } from "./http.js";
+import { errorIn, type HttpFetch, type HttpSettings, postJson, scrub, sleep } from "./http.js";
 import { type EvaluationProvider, ProviderError, parseAnswer } from "./types.js";
 
 interface Preset {
@@ -70,7 +70,8 @@ const DEFAULT_TIMEOUT_MS = 60_000;
 
 export function createProvider(options: ProviderOptions): EvaluationProvider {
   const preset: Preset = PROVIDERS[options.provider];
-  const { model, apiKey, temperature } = options;
+  const { model, temperature } = options;
+  const apiKey = usableKey(options.apiKey, preset.label);
   if (options.baseUrl !== undefined && preset.baseUrl !== null) {
     throw new ProviderError(`${preset.label} has a fixed address. Use the provider "custom" for another server.`);
   }
@@ -117,6 +118,18 @@ export function providerFromEnvironment(
   });
 }
 
+/** A key copied from a file often ends with a line break. */
+function usableKey(given: string | undefined, label: string): string | undefined {
+  const key = given?.trim() || undefined;
+  // Sent as it is, such a key would end up in the error message.
+  if (key && !/^[\x21-\x7e]+$/.test(key)) {
+    throw new ProviderError(
+      `The API key for ${label} has a space, a line break or another character inside. Copy it again.`,
+    );
+  }
+  return key;
+}
+
 function serverUrl(address: string | null, apiKey: string | undefined): URL {
   if (!address) {
     throw new ProviderError('The provider "custom" needs a server address. Set LINEJUDGE_BASE_URL.');
@@ -124,6 +137,11 @@ function serverUrl(address: string | null, apiKey: string | undefined): URL {
   const url = URL.parse(address);
   if (!url || !/^https?:$/.test(url.protocol)) {
     throw new ProviderError("The server address must start with https:// or http://.");
+  }
+  if (url.username || url.password) {
+    throw new ProviderError(
+      "The server address must not hold a user name or password. Use LINEJUDGE_API_KEY for a key.",
+    );
   }
   const isLocal = /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/.test(url.hostname);
   if (apiKey && url.protocol === "http:" && !isLocal) {
@@ -241,6 +259,9 @@ function openAiChat(context: Context, extra: Record<string, unknown>): Evaluate 
 function read<T>(context: Context, schema: z.ZodType<T>, body: unknown): T {
   const parsed = schema.safeParse(body);
   if (parsed.success) return parsed.data;
+  // OpenRouter answers with status 200 and only an error when the provider behind it failed.
+  const said = errorIn(body, context.apiKey);
+  if (said) throw new ProviderError(`${context.name} reported a problem: ${said}`);
   throw new ProviderError(`${context.name} sent a reply in an unexpected format. Check the server address.`);
 }
 

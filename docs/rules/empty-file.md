@@ -10,10 +10,10 @@ Files that are blank, and files that have frontmatter but no instructions.
 
 ## Example
 
-```md
+```text
 ---
-
-## alwaysApply: true
+alwaysApply: true
+---
 ```
 
 The rule is always applied, and says nothing.
