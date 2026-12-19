@@ -7,7 +7,7 @@ const DELAY_MS = 300;
 
 type Scope = "open files" | "everything";
 
-/** Runs the offline rules on open instruction files, shortly after each change. */
+/** Runs the offline rules shortly after each change, on open instruction files and on those with findings. */
 export class OfflineCheck implements vscode.Disposable {
   readonly findings = new Findings("linejudge");
   private readonly timers = new Map<string, NodeJS.Timeout>();
@@ -57,19 +57,22 @@ export class OfflineCheck implements vscode.Disposable {
       this.findings.applyConfig(folder, config);
       this.onConfig(folder, config);
       const host = await editorHost(folder);
-      const paths = scope === "everything" ? [] : await openFiles(folder, config, host);
+      const { paths, outdated } = await this.toCheck(folder, scope, config, host);
+      if (controller.signal.aborted) return;
       if (scope === "open files" && paths.length === 0) {
-        this.findings.replace(folder, ({ file }) => file === CONFIG_FILE_NAME, []);
+        this.findings.replace(folder, ({ file }) => outdated.has(file), []);
         return;
       }
       const result = await lint({ host, root: folder.uri.fsPath, config, paths, signal: controller.signal });
       // An edit or a change on disk in the meantime has already scheduled the next check of these files.
       const changed = await host.changed();
       if (controller.signal.aborted) return;
-      const checked = this.checkedFiles(folder, scope, result.files);
+      // A file that can no longer be checked has no known findings either.
+      const unread = result.skipped.map(({ path }) => ({ path, imports: [] }));
+      const checked = this.checkedFiles(folder, scope, [...result.files, ...unread]);
       this.findings.replace(
         folder,
-        ({ file }) => !changed.has(file) && (scope === "everything" || checked.has(file)),
+        ({ file }) => !changed.has(file) && (scope === "everything" || checked.has(file) || outdated.has(file)),
         result.diagnostics.filter(({ file }) => !changed.has(file)),
       );
       for (const { path, reason } of result.skipped) this.log.warn(`Not checked: ${path} (${reason})`);
@@ -84,6 +87,34 @@ export class OfflineCheck implements vscode.Disposable {
     }
   }
 
+  /**
+   * What a check after a change has to look at: the open files, and the files that a finding comes from, because
+   * another program can fix those. A finding whose file is gone, or that no checked file leads to, is outdated.
+   */
+  private async toCheck(
+    folder: vscode.WorkspaceFolder,
+    scope: Scope,
+    config: Config,
+    host: EditorHost,
+  ): Promise<{ paths: string[]; outdated: Set<string> }> {
+    const outdated = new Set([CONFIG_FILE_NAME]);
+    if (scope === "everything") return { paths: [], outdated };
+    const isChecked = async (path: string) =>
+      instructionKind(path, config) !== undefined && (await host.place(path)) === "inside";
+    const paths = new Set(await filter(openFiles(folder), isChecked));
+    const imports = [...(this.imports.get(folder.uri.toString()) ?? [])];
+    for (const file of this.findings.files(folder)) {
+      const place = await host.place(file);
+      // That it leads out of the folder is the finding.
+      if (place === "outside") continue;
+      const entries = imports.filter(([, imported]) => imported.includes(file)).map(([entry]) => entry);
+      const origins = place === "inside" ? await filter([file, ...entries], isChecked) : [];
+      if (origins.length === 0) outdated.add(file);
+      for (const origin of origins) paths.add(origin);
+    }
+    return { paths: [...paths].map((path) => `${folder.uri.fsPath}/${path}`), outdated };
+  }
+
   /** The files whose findings are known now: the checked ones, and those they import or imported until now. */
   private checkedFiles(
     folder: vscode.WorkspaceFolder,
@@ -92,7 +123,7 @@ export class OfflineCheck implements vscode.Disposable {
   ): Set<string> {
     const key = folder.uri.toString();
     const before = (scope === "open files" && this.imports.get(key)) || new Map<string, readonly string[]>();
-    const checked = new Set([CONFIG_FILE_NAME]);
+    const checked = new Set<string>();
     for (const { path, imports } of files) {
       for (const file of [path, ...imports, ...(before.get(path) ?? [])]) checked.add(file);
       before.set(path, imports);
@@ -117,12 +148,12 @@ export class OfflineCheck implements vscode.Disposable {
 
 const runKey = (folder: vscode.WorkspaceFolder, scope: Scope) => `${scope} ${folder.uri}`;
 
-/** The open instruction files. A tab can outlive its file, and one such file must not stop the others. */
-async function openFiles(folder: vscode.WorkspaceFolder, config: Config, host: EditorHost): Promise<string[]> {
-  const open = vscode.workspace.textDocuments
-    .filter((document) => !document.isClosed)
-    .flatMap((document) => pathIn(folder, document.uri) ?? [])
-    .filter((path) => instructionKind(path, config));
-  const canCheck = await Promise.all(open.map((path) => host.canCheck(path)));
-  return open.filter((_, index) => canCheck[index]).map((path) => `${folder.uri.fsPath}/${path}`);
+function openFiles(folder: vscode.WorkspaceFolder): string[] {
+  const open = vscode.workspace.textDocuments.filter((document) => !document.isClosed);
+  return open.flatMap((document) => pathIn(folder, document.uri) ?? []);
+}
+
+async function filter<T>(items: readonly T[], test: (item: T) => Promise<boolean>): Promise<T[]> {
+  const passed = await Promise.all(items.map(test));
+  return items.filter((_, index) => passed[index]);
 }

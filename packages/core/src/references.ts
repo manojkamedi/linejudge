@@ -50,7 +50,7 @@ function isExplicitPath(path: string): boolean {
  * a relative file reference: URLs, anchors, templates, and links that start with
  * "/", whose base depends on where the page is served.
  */
-export function linkedPath(link: LinkTarget): string | null {
+export function linkedPath(link: Pick<LinkTarget, "url">): string | null {
   const target = link.url.split(/[?#]/)[0] ?? "";
   if (target === "" || /[{}<>$*]|^[/@]|^\.{3,}$/.test(target)) return null;
   const hasScheme = /^[A-Za-z][A-Za-z0-9+.-]+:/.test(target);

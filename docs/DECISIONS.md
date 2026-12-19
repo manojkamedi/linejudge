@@ -138,3 +138,14 @@ Four fresh reviewers looked at the code, the extension, the security and the doc
 - **A benchmark run with unanswered cases decides no defaults** and does not replace a complete run.
 - **The extension drops only what a check could have found.** A check of one file keeps the conflicts between tools that
   only a check of all files can see.
+- **A private key is found by what it is made of, not by its layout.** Between its first and last line, at least half of
+  the text has to be rows of random characters. Without a last line, it ends at the first line with ordinary words.
+- **The model gets files with any ending when the user named them**, but no hidden file that is not an instruction file,
+  and no file that a link shows under another name. A stranger's configuration could otherwise send `.env`.
+- **`AGENTS.override.md` replaces `AGENTS.md` only for Codex.** Other tools do not know it, so their files are compared
+  with `AGENTS.md`. The override itself is compared only with the files that Codex reads beside it.
+- **The announced number of tokens is fitted to what Claude counted in the benchmark**: 529 for each request and 1.58
+  times the simple estimate. The sum was 0.1% too low there. Other models can count differently. The limit
+  `maxInputTokens` still uses the simple estimate.
+- **The extension checks files with findings again after every change**, also when they are not open, because another
+  program may have fixed them. New problems in files that are not open still need "Check All Instruction Files".

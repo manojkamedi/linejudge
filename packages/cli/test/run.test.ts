@@ -116,6 +116,13 @@ describe("exit codes", () => {
     expect(await cli(workspace({}))).toEqual({ code: 0, stdout: "No instruction files found.\n", stderr: "" });
   });
 
+  test("1 when that file is also imported by one that could be checked", async () => {
+    const folder = workspace({ "CLAUDE.md": "@AGENTS.md\n", "AGENTS.md": `${">".repeat(12_000)}a\n` });
+    const { code, stderr } = await cli(folder);
+    expect(code).toBe(1);
+    expect(stderr.match(/Not checked: AGENTS\.md/g)).toHaveLength(1);
+  });
+
   test("1 when an instruction file could not be checked, because silence would look like a clean result", async () => {
     const folder = workspace({ "CLAUDE.md": "x".repeat(4 * 1024 * 1024 + 1), "AGENTS.md": "Use npm.\n" });
     const pretty = await cli(folder);

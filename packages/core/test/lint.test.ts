@@ -50,6 +50,21 @@ describe("broken-reference", () => {
     expect(brief((await lintTree({ "CLAUDE.md": text })).diagnostics)).toEqual(["CLAUDE.md:1:21 broken-reference"]);
   });
 
+  test("marks the target of a link whose title repeats it", async () => {
+    const tree = { "CLAUDE.md": '[x](docs/a.md "see docs/a.md here")\n\n![docs/b.png](docs/b.png)\n\n[c.md]: c.md\n' };
+    expect(brief((await lintTree(tree)).diagnostics)).toEqual([
+      "CLAUDE.md:1:5 broken-reference",
+      "CLAUDE.md:3:15 broken-reference",
+      "CLAUDE.md:5:9 broken-reference",
+    ]);
+  });
+
+  test("marks the target of a link in angle brackets, with escapes, and around an image", async () => {
+    const text = "---\na: 1\n---\n[x](<a b.md>)\n\n[y](c\\_d.md)\n\n[![i](i.png)](e.md)\n";
+    const { diagnostics } = await lintTree({ ".claude/rules/r.md": text });
+    expect(diagnostics.map((found) => textAt(text, found))).toEqual(["a b.md", "c\\_d.md", "i.png", "e.md"]);
+  });
+
   test("resolves from the real file or from the link to it, whichever works", async () => {
     const { diagnostics } = await lintTree({
       "shared/rules/a.md": "[style](../style.md) [gone](../gone.md)",

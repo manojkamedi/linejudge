@@ -303,6 +303,34 @@ describe("what is sent together", () => {
     expect(await asked({ ".devin/global_rules.md": "a", ".windsurf/global_rules.md": "b" })).toEqual([]);
   });
 
+  test("other tools still read the file that Codex replaces, so it is compared with theirs", async () => {
+    const tree = { "AGENTS.md": "a", "AGENTS.override.md": "b", "CLAUDE.md": "c" };
+    const { requests } = await judge(tree, () => none, { "cross-tool-drift": "warning" });
+    expect(requests.map(shown)).toEqual([["AGENTS.md", "CLAUDE.md"]]);
+  });
+
+  test("a file that was named is sent, whatever its ending", async () => {
+    const customGlobs = [{ glob: "prompts/*.yaml", kind: "instructions" }];
+    const tree = { "prompts/a.yaml": "x: 1", "linked/a.yaml": { link: "/repo/prompts/a.yaml" } };
+    const { requests } = await judge(tree, () => none, undefined, { config: { customGlobs } });
+    expect(requests.map(shown)).toEqual([["prompts/a.yaml"]]);
+  });
+
+  test("a pattern in the configuration cannot send a hidden file or a link to another name", async () => {
+    const customGlobs = [
+      { glob: ".env*", kind: "instructions" },
+      { glob: "prompts/*", kind: "instructions" },
+    ];
+    const tree = {
+      ".env": "A=1",
+      ".env.local": "B=2",
+      "prompts/a.yaml": { link: "/repo/keys/id_rsa" },
+      "keys/id_rsa": "C",
+    };
+    const { requests } = await judge(tree, () => none, undefined, { config: { customGlobs } });
+    expect(requests).toEqual([]);
+  });
+
   test("a file that is only reached through a link is checked, and a second name for a checked file is not", async () => {
     const tree = {
       "agents/rules/a.md": "Write clean code",
@@ -524,6 +552,18 @@ describe("consent", () => {
     ]);
     expect(requests).toEqual([]);
     expect(semantic?.declined).toBe(2);
+  });
+
+  test("the announced number of tokens is close to what Claude counts", async () => {
+    // Measured with the 462 benchmark answers: 529 for each request, and 1.58 for each token of the simple estimate.
+    let announced = 0;
+    const beforeSend = (plan: { estimatedInputTokens: number }) => {
+      announced = plan.estimatedInputTokens;
+      return false;
+    };
+    await judge({ "AGENTS.md": "x".repeat(40_000) }, () => none, undefined, { beforeSend });
+    expect(announced).toBeGreaterThan(16_000);
+    expect(announced).toBeLessThan(17_500);
   });
 
   test("no model rule is on by default before it has been measured", async () => {

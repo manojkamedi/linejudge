@@ -1,5 +1,5 @@
 import type { Heading as HeadingNode, Nodes, Root } from "mdast";
-import { fromMarkdown } from "mdast-util-from-markdown";
+import { type CompileContext, fromMarkdown, type Token } from "mdast-util-from-markdown";
 
 export interface Span {
   start: number;
@@ -8,6 +8,8 @@ export interface Span {
 
 export interface LinkTarget extends Span {
   url: string;
+  /** Where the target is written, without its angle brackets. */
+  target: Span;
 }
 
 export interface Heading extends Span {
@@ -36,7 +38,14 @@ const LONGEST_HEADING = 1000;
  */
 export function parseMarkdown(text: string, bodyStart = 0): MarkdownInfo {
   const info: MarkdownInfo = { links: [], headings: [], opaque: [] };
-  const tree: Root = fromMarkdown(text.slice(bodyStart), WITHOUT_EMPHASIS);
+  // The tree says where a link is, but not where its target is.
+  const targets: Span[] = [];
+  function noteTarget(this: CompileContext, { start, end }: Token): void {
+    targets.push({ start: start.offset + bodyStart, end: end.offset + bodyStart });
+    this.buffer();
+  }
+  const enter = { resourceDestinationString: noteTarget, definitionDestinationString: noteTarget };
+  const tree: Root = fromMarkdown(text.slice(bodyStart), { ...WITHOUT_EMPHASIS, mdastExtensions: [{ enter }] });
   visit(tree, (node, parent) => {
     const start = node.position?.start.offset;
     const end = node.position?.end.offset;
@@ -45,7 +54,9 @@ export function parseMarkdown(text: string, bodyStart = 0): MarkdownInfo {
     if (node.type === "link" || node.type === "image" || node.type === "definition") {
       // CommonMark has no footnotes, so it reads "[^1]: note" as a definition.
       const isFootnote = node.type === "definition" && node.identifier.startsWith("^");
-      if (!isFootnote) info.links.push({ ...span, url: node.url });
+      // The last one inside the link, because its label can hold an image with a target of its own.
+      const target = lastInside(targets, span);
+      if (!isFootnote && target) info.links.push({ ...span, url: node.url, target });
     } else if (node.type === "heading") {
       if (parent !== tree) return;
       const source = text.slice(span.start, span.end);
@@ -61,6 +72,18 @@ export function parseMarkdown(text: string, bodyStart = 0): MarkdownInfo {
     }
   });
   return info;
+}
+
+/** Finds the last of the sorted spans that starts inside another one. */
+function lastInside(sorted: readonly Span[], { start, end }: Span): Span | undefined {
+  let [low, high] = [0, sorted.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((sorted[middle]?.start ?? 0) < end) low = middle + 1;
+    else high = middle;
+  }
+  const last = sorted[low - 1];
+  return last && last.start >= start ? last : undefined;
 }
 
 function visit(node: Nodes, callback: (node: Nodes, parent?: Nodes) => void, parent?: Nodes): void {

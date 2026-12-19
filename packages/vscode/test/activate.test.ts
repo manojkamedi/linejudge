@@ -126,6 +126,84 @@ describe("offline findings", () => {
     await problems();
   });
 
+  test("in files that are not open go away when another program fixes them", async () => {
+    session.folders({
+      "repo/a/AGENTS.md": "Read @nothing.md.\n",
+      "repo/b/AGENTS.md": "Read @docs/b.md.\n",
+      "repo/c/AGENTS.md": "Read @c.md.\n",
+      "repo/c/c.md": "Read @nothing.md.\n",
+    });
+    session.start();
+    await session.run("checkWorkspace");
+    await problems(
+      "repo/a/AGENTS.md:1 broken-reference",
+      "repo/b/AGENTS.md:1 broken-reference",
+      "repo/c/c.md:1 broken-reference",
+    );
+    user.onDisk("change", session.write("repo/a/AGENTS.md", "Use npm.\n"));
+    await problems("repo/b/AGENTS.md:1 broken-reference", "repo/c/c.md:1 broken-reference");
+    user.onDisk("create", session.write("repo/b/docs/b.md", "Use npm.\n"));
+    await problems("repo/c/c.md:1 broken-reference");
+    user.onDisk("change", session.write("repo/c/c.md", "Use npm.\n"));
+    await problems();
+  });
+
+  test("go away when the configuration no longer names their file", async () => {
+    const named = '{ "customGlobs": [{ "glob": "team/*.md", "kind": "claude-memory" }] }';
+    session.folders({ "repo/team/rules.md": "Read @nothing.md.\n", "repo/linejudge.config.json": named });
+    session.start();
+    session.open("repo/team/rules.md");
+    await problems("repo/team/rules.md:1 broken-reference");
+    user.onDisk("change", session.write("repo/linejudge.config.json", "{}"));
+    await problems();
+  });
+
+  test("go away when their file can no longer be checked", async () => {
+    session.folders({ "repo/AGENTS.md": "Read @nothing.md.\n" });
+    session.start();
+    const document = session.open("repo/AGENTS.md");
+    await problems("repo/AGENTS.md:1 broken-reference");
+    user.replace(document, "Read @nothing.md.", `Read @nothing.md.\n${">".repeat(12_000)}a`);
+    await problems();
+    expect(state.log.join()).toContain("nested too deeply");
+  });
+
+  test("go away with the entry of the configuration that led to them", async () => {
+    const named = '{ "customGlobs": [{ "glob": "team/*.md", "kind": "claude-memory" }] }';
+    const files = { "repo/team/rules.md": "Read @more.txt.\n", "repo/team/more.txt": "Read @nothing.md.\n" };
+    session.folders({ ...files, "repo/linejudge.config.json": named });
+    session.start();
+    await session.run("checkWorkspace");
+    await problems("repo/team/more.txt:1 broken-reference");
+    user.onDisk("change", session.write("repo/linejudge.config.json", "{}"));
+    await problems();
+  });
+
+  test("go away when another program fixes a file with an unusual ending", async () => {
+    const named = '{ "customGlobs": [{ "glob": "prompts/*.yaml", "kind": "claude-memory" }] }';
+    session.folders({ "repo/prompts/a.yaml": "Read @nothing.md.\n", "repo/linejudge.config.json": named });
+    session.start();
+    await session.run("checkWorkspace");
+    await problems("repo/prompts/a.yaml:1 broken-reference");
+    user.onDisk("change", session.write("repo/prompts/a.yaml", "Use npm.\n"));
+    await problems();
+  });
+
+  test("about a link that leads out of the folder stay until a file replaces it", async () => {
+    session.folders({ "repo/AGENTS.md": "Use npm.\n", "repo/.claude/note.txt": "" });
+    session.write("shared/style.md", "Use tabs.\n");
+    const link = join(session.base, "repo/.claude/rules");
+    symlinkSync(join(session.base, "shared"), link, "junction");
+    session.start();
+    await session.run("checkWorkspace");
+    await problems("repo/.claude/rules:1 outside-workspace");
+    user.replace(session.open("repo/AGENTS.md"), "Use npm.", "Read @nothing.md.");
+    await problems("repo/.claude/rules:1 outside-workspace", "repo/AGENTS.md:1 broken-reference");
+    rmSync(link, { recursive: true });
+    user.onDisk("create", session.write("repo/.claude/rules/style.md", "Use tabs.\n"));
+    await problems("repo/AGENTS.md:1 broken-reference");
+  });
+
   test("appear even while a log file changes all the time", async () => {
     session.folders({ "repo/CLAUDE.md": "Use npm.\n" });
     session.start();
@@ -259,6 +337,18 @@ describe("model findings", () => {
     const [fix] = await user.lightBulb(session.open("repo/a/AGENTS.md"), new Range(0, 0, 0, 5));
     expect(fix?.title).toBe("Turn off ambiguity in linejudge.config.json");
     if (fix) user.apply(fix);
+    await problems();
+  });
+
+  test("go away when the configuration no longer names their file", async () => {
+    const named = '{ "customGlobs": [{ "glob": "team/*.md" }] }';
+    session.folders({ "repo/team/rules.md": `${VAGUE}\n`, "repo/linejudge.config.json": named });
+    await session.startModel("ambiguity");
+    session.answer = (prompt) => vague(prompt, "team/rules.md", VAGUE);
+    session.start();
+    await session.run("modelCheckWorkspace");
+    await problems("repo/team/rules.md:1 ambiguity");
+    user.onDisk("change", session.write("repo/linejudge.config.json", "{}"));
     await problems();
   });
 

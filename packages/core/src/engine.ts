@@ -92,7 +92,9 @@ export async function lint(options: LintOptions): Promise<LintResult> {
     }
   }
 
-  const unread = new Map(skipped.map((entry) => [entry.path, entry]));
+  // A file that is also imported can be here twice. Only the entry with its kind makes the run fail.
+  const unread = new Map<string, SkippedPath>();
+  for (const entry of skipped) if (entry.kind || !unread.has(entry.path)) unread.set(entry.path, entry);
   const realPaths = new Map(found.files.map((file) => [file.path, file.realPath]));
   const result: LintResult = {
     files,
@@ -100,7 +102,7 @@ export async function lint(options: LintOptions): Promise<LintResult> {
     skipped: [...unread.values()],
   };
   if (options.semantic) {
-    const readable = found.files.filter((file) => !unread.has(file.path) && mayBeSent(file.realPath));
+    const readable = found.files.filter((file) => !unread.has(file.path) && mayBeSent(file));
     const model = await evaluate(workspace, withoutSecondNames(readable), config, options.semantic, signal);
     findings.push(...model.findings);
     result.semantic = model.summary;

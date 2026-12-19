@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, test } from "vitest";
 import { findFrontmatter } from "../src/frontmatter.js";
 import { ConfigError, estimateTokens, findSecrets, maskSecrets, parseConfig, TextDocument } from "../src/index.js";
@@ -136,7 +137,7 @@ describe("linkedPath", () => {
     ["/docs/a.md", null],
     ["{{file}}", null],
     ["...", null],
-  ])("%s -> %s", (url, expected) => expect(linkedPath({ url, start: 0, end: 0 })).toBe(expected));
+  ])("%s -> %s", (url, expected) => expect(linkedPath({ url })).toBe(expected));
 
   test("a footnote is not a link", () => {
     expect(parseMarkdown("Text[^1]\n\n[^1]: notes.md").links).toEqual([]);
@@ -211,6 +212,102 @@ describe("secrets", () => {
       expect([found?.type, key.slice(found?.start, found?.end).includes(body)]).toEqual(["private key", true]);
       expect(maskSecrets(`${key}\n\nThen: use npm.`)).toContain("Then: use npm.");
     }
+  });
+});
+
+describe("a real private key is found and replaced in every layout", () => {
+  const pem = (type: "rsa" | "ed25519") => {
+    const options = {
+      privateKeyEncoding: { type: "pkcs8", format: "pem" },
+      publicKeyEncoding: { type: "spki", format: "pem" },
+    };
+    const { privateKey } =
+      type === "rsa"
+        ? generateKeyPairSync("rsa", { modulusLength: 2048, ...options } as never)
+        : generateKeyPairSync("ed25519", options as never);
+    return String(privateKey).trim();
+  };
+  const each =
+    (prefix: string, suffix = "") =>
+    (key: string) =>
+      key
+        .split("\n")
+        .map((line) => prefix + line + suffix)
+        .join("\n");
+  const layouts: Array<[string, (key: string) => string]> = [
+    ["as it is", (key) => key],
+    ["with Windows line endings", (key) => key.replaceAll("\n", "\r\n")],
+    ["indented", each("    ")],
+    ["in a quote", each("> ")],
+    ["in a comment with #", each("# ")],
+    ["in a comment with //", each("// ")],
+    ["in a block comment", each(" * ")],
+    ["in a list", each("- ")],
+    [
+      "with line numbers",
+      (key) =>
+        key
+          .split("\n")
+          .map((line, index) => `${index + 1}: ${line}`)
+          .join("\n"),
+    ],
+    ["joined with +", each('"', '\\n" +')],
+    ["as Python bytes", each("b'", "\\n'")],
+    ["with a backslash at the end", each("", "\\")],
+    ["in one line with \\n", (key) => key.replaceAll("\n", "\\n")],
+    ["in JSON inside JSON", (key) => key.replaceAll("\n", "\\\\n")],
+    ["with <br>", each("", "<br>")],
+    ["with backticks", each("`", "`")],
+    ["with words after the first line", (key) => key.replace("KEY-----\n", "KEY----- (dev key)\n")],
+    ["with blank lines", (key) => key.replaceAll("\n", "\n\n")],
+    ["without the last line", (key) => key.split("\n").slice(0, -1).join("\n")],
+    ["quoted without the last line", (key) => each("# ")(key.split("\n").slice(0, -1).join("\n"))],
+    ["in JSON three times over", (key) => key.replaceAll("\n", "\\\\\\\\n")],
+    ["in HTML", each('<span class="line">', "</span><br>")],
+    ["with words on every line", each('key += "', '"; // dev')],
+    ["in one line with spaces", (key) => key.replaceAll("\n", " ")],
+  ];
+  test.each(layouts)("%s", (_, layout) => {
+    for (const type of ["rsa", "ed25519"] as const) {
+      const key = pem(type);
+      const text = `# Deploy\n\n${layout(key)}\n\nUse npm for everything.\n`;
+      const masked = maskSecrets(text);
+      expect(masked).toContain("[private key removed]");
+      for (const line of key.split("\n").slice(1, -1)) expect(masked).not.toContain(line);
+      expect(masked).toContain("# Deploy");
+      expect(masked).toContain("Use npm for everything.");
+    }
+  });
+});
+
+describe("only the private key is replaced", () => {
+  const row = `${random}${random}`;
+  const open = `${keyBlock("BEGIN")}\n${row}`;
+
+  test.each([
+    ["a short last line", `${open}\nAbcDef==`, "AbcDef=="],
+    ["a short last line in a comment", `// ${open}\n// AbcDef==`, "AbcDef=="],
+    ["a short last line in Python", `b'${open}\\n'\nb'AbcDef==\\n'`, "AbcDef=="],
+  ])("without an END line: %s", (_, key, short) => {
+    expect(maskSecrets(`${key}\n\nUse npm.`)).not.toContain(short);
+    expect(maskSecrets(`${key}\n\nUse npm.`)).toContain("Use npm.");
+  });
+
+  test("a heading after a key without its END line stays", () => {
+    expect(maskSecrets(`${open}\n\n# Setup\n\nUse npm.`)).toBe("[private key removed]\n\n# Setup\n\nUse npm.");
+  });
+
+  test("a part that looks like another credential does not hide the rest", () => {
+    const key = `${open}/${"AK"}${"IA"}Q7RT2ZXW9LMB4KDN/${row}\n${keyBlock("END")}`;
+    expect(maskSecrets(key)).toBe("[private key removed]");
+  });
+
+  test.each([
+    ["paths", "- packages/core/src/semantic/evaluate/index\n- packages/core/src/semantic/plan/index"],
+    ["commits", "8e8c483db84b4bee98b60c0593521ed34d9990e8"],
+    ["a placeholder", "x".repeat(64)],
+  ])("a mention above %s is no key", (_, below) => {
+    expect(findSecrets(`Never commit \`${keyBlock("BEGIN")}\` blocks.\n\n${below}\n`)).toEqual([]);
   });
 });
 

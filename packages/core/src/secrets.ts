@@ -1,20 +1,10 @@
+import { findPrivateKeys } from "./private-keys.js";
+
 export interface SecretMatch {
   type: string;
   start: number;
   end: number;
 }
-
-/**
- * The key has to follow its first line at once, also when it is quoted, indented or written in one line with "\\n" in
- * it. So a sentence that only mentions the first line is no key. The END line may be missing.
- */
-const PRIVATE_KEY = (() => {
-  const edge = (word: string) => `-----${word} (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----`;
-  const space = `(?:[\\s>"',|]|\\\\[rn])*`;
-  const headers = `(?:${space}(?:Proc-Type|DEK-Info|Version|Comment|Hash):[^\\r\\n]*)*`;
-  const lines = `(?:${space}[A-Za-z0-9+/=]{16,})+`;
-  return new RegExp(`${edge("BEGIN")}${headers}${lines}(?:${space}[A-Za-z0-9+/=]*${space}${edge("END")})?`, "g");
-})();
 
 /**
  * Documented credential prefixes. Formats without a distinctive prefix are left
@@ -37,7 +27,6 @@ const SECRET_FORMATS: ReadonlyArray<{ type: string; pattern: RegExp }> = [
   { type: "Stripe live key", pattern: /\b[sr]k_live_[A-Za-z0-9]{20,}/g },
   { type: "SendGrid API key", pattern: /\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{32,}/g },
   { type: "Hugging Face token", pattern: /\bhf_[A-Za-z0-9]{34,}/g },
-  { type: "private key", pattern: PRIVATE_KEY },
 ];
 
 const MIN_DISTINCT_CHARACTERS = 8;
@@ -47,7 +36,6 @@ const PLACEHOLDER_WORDS =
 
 /** "sk-ant-xxxxxxxx", "ghp_1234567890abc..." and AWS's documented "...EXAMPLE" keys are not secrets. */
 function isPlaceholder(value: string): boolean {
-  if (value.startsWith("-----BEGIN")) return !/[A-Za-z0-9+/=]{40,}/.test(value);
   const end = value.slice(-20);
   return PLACEHOLDER_WORDS.test(value) || isCounting(end) || new Set(end).size < MIN_DISTINCT_CHARACTERS;
 }
@@ -68,7 +56,8 @@ function isCounting(text: string): boolean {
 }
 
 export function findSecrets(text: string): SecretMatch[] {
-  const found: SecretMatch[] = [];
+  // Private keys first, because a part of one can look like a shorter credential.
+  const found: SecretMatch[] = findPrivateKeys(text).map((key) => ({ type: "private key", ...key }));
   for (const { type, pattern } of SECRET_FORMATS) {
     for (const match of text.matchAll(pattern)) {
       const start = match.index;

@@ -16,8 +16,8 @@ export interface EditorHost extends Host {
   readonly seen: ReadonlyMap<string, string>;
   /** Those among them that say something else by now, in the editor or on disk. */
   changed(): Promise<Set<string>>;
-  /** False for a path that is gone, or that a link leads out of the folder. */
-  canCheck(path: string): Promise<boolean>;
+  /** A tab or a finding can outlive its file, and a link can lead out of the folder. */
+  place(path: string): Promise<"inside" | "outside" | "gone">;
 }
 
 /** Reads what the editor shows, and the disk for everything that is not open. */
@@ -56,9 +56,10 @@ export async function editorHost(folder: vscode.WorkspaceFolder): Promise<Editor
       await Promise.all([...seen].map(check));
       return changed;
     },
-    async canCheck(path) {
-      const real = await disk.realPath(prefix + path);
-      return real !== null && fold(real).startsWith(fold(prefix));
+    async place(path) {
+      const real = await disk.realPath(prefix + path).catch(() => null);
+      if (real === null) return "gone";
+      return fold(real).startsWith(fold(prefix)) ? "inside" : "outside";
     },
   };
 }

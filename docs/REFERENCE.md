@@ -64,7 +64,8 @@ an error, so a typing mistake does not go unnoticed.
 | `semantic`          | For model checks: `provider`, `model`, `timeoutSeconds` for one request (60, at most 300), `maxInputTokens` for one request (100,000) and `temperature`, which is only sent when you set it and which Claude does not accept |
 | `customDiagnostics` | Your own rules, see below                                                                                                                                                                                                    |
 
-A pattern may use `*`, `**`, `?`, `[ab]` and `{a,b}`, but no parentheses. In `customGlobs`, a hidden file such as `.env` is
+A pattern may use `*`, `**`, `?`, `[ab]` and `{a,b}`, but no parentheses, and no `+` right after `]` or `}`.
+In `customGlobs`, a hidden file such as `.env` is
 only found by a pattern that names it.
 
 ### Your own rules

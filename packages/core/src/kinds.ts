@@ -285,14 +285,21 @@ export function globMatcher(patterns: readonly string[], { dot = true } = {}): M
 
 const TEXT_FILE = /\.(?:md|mdx|mdc|markdown|txt)$/i;
 
-/** False for a file such as .env, which a link with a harmless name can lead to. */
-export function mayBeSent(realPath: string): boolean {
-  return TEXT_FILE.test(realPath) || builtInKind(realPath) !== undefined;
+const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+/**
+ * A file that the user named may have any ending. But a link with a harmless name can lead to a file such as .env, and
+ * a pattern in a stranger's configuration can name one. So links to another name and hidden files are not sent.
+ */
+export function mayBeSent({ path, realPath }: { path: string; realPath: string }): boolean {
+  const name = baseName(realPath);
+  if (TEXT_FILE.test(name) || builtInKind(realPath) !== undefined) return true;
+  return name === baseName(path) && !name.startsWith(".");
 }
 
 /** The import rules for one file, or undefined when its tool expands none in it. */
 export function importSyntax({ imports }: FileKind, path: string): ImportSyntax | undefined {
-  const isRead = !imports?.onlyIn || path.slice(path.lastIndexOf("/") + 1) === imports.onlyIn;
+  const isRead = !imports?.onlyIn || baseName(path) === imports.onlyIn;
   return isRead ? imports : undefined;
 }
 

@@ -30,7 +30,8 @@ export function activate(context: vscode.ExtensionContext): void {
     watcher.onDidCreate(onDisk((uri) => offline.scheduleOnce(folderOf(uri)))),
     watcher.onDidChange(
       onDisk((uri) => {
-        if (/\.(?:md|mdx|mdc|markdown|txt|json)$|rules$/i.test(uri.path)) offline.scheduleOnce(folderOf(uri));
+        const isText = /\.(?:md|mdx|mdc|markdown|txt|json)$|rules$/i.test(uri.path);
+        if (isText || offline.findings.mentions(uri)) offline.scheduleOnce(folderOf(uri));
         void model.fileChanged(uri);
       }),
     ),

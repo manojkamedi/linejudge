@@ -62,9 +62,11 @@ export async function planUnits(options: PlanOptions): Promise<Plan> {
 
   for (const file of files) await add([file.path], "file");
 
-  const sets = rulesFor("load-set").length + rulesFor("workspace").length > 0 ? await loadSets(options) : [];
-  for (const set of sets) await add(set.paths, "load-set");
-
+  if (rulesFor("load-set").length > 0) {
+    for (const set of await loadSets(options, replacedInOneTool)) await add(set.paths, "load-set");
+  }
+  if (rulesFor("workspace").length === 0) return plan;
+  const sets = await loadSets(options, replacedAmongTools);
   const top = sets.filter((set) => set.folder === "");
   const everything = [...new Set(top.flatMap((set) => set.paths))];
   // When one tool already loads all of these files, their conflicts are not drift.
@@ -80,9 +82,14 @@ interface LoadSet {
   paths: string[];
 }
 
-async function loadSets({ workspace, files, signal }: PlanOptions): Promise<LoadSet[]> {
+/** `replacement` names the file that is read in place of the given one, if it is there. */
+async function loadSets(
+  { workspace, files, signal }: PlanOptions,
+  replacement: (path: string) => string,
+): Promise<LoadSet[]> {
   const present = new Set(files.map((file) => file.path));
-  const loaded = files.filter(({ path, kind }) => kind.loadsTogether && !isReplaced(path, present));
+  const isReplaced = (path: string) => replacement(path) !== path && present.has(replacement(path));
+  const loaded = files.filter(({ path, kind }) => kind.loadsTogether && !isReplaced(path));
   const groups = new Map<string, { tool: string; folder: string }>();
   for (const { path, kind } of loaded) {
     const folder = scopeFolder(path);
@@ -108,14 +115,14 @@ async function loadSets({ workspace, files, signal }: PlanOptions): Promise<Load
   return sets;
 }
 
-/** True when another file is there that its tool reads in place of this one. */
-function isReplaced(path: string, present: ReadonlySet<string>): boolean {
-  // Codex reads at most one file per folder, and Devin Desktop prefers its new folder to the old one.
-  const other = path
-    .replace(/(^|\/)AGENTS\.md$/, "$1AGENTS.override.md")
-    .replace(/(^|\/)\.windsurf\/global_rules\.md$/, "$1.devin/global_rules.md");
-  return other !== path && present.has(other);
-}
+/** Devin Desktop prefers its new folder to the old one. */
+const inNewFolder = (path: string) => path.replace(/(^|\/)\.windsurf\/global_rules\.md$/, "$1.devin/global_rules.md");
+
+/** Codex reads at most one file per folder, and prefers the override. */
+const replacedInOneTool = (path: string) => inNewFolder(path).replace(/(^|\/)AGENTS\.md$/, "$1AGENTS.override.md");
+
+/** Other tools do not know the override and read AGENTS.md, so that one is compared with their files. */
+const replacedAmongTools = (path: string) => inNewFolder(path).replace(/(^|\/)AGENTS\.override\.md$/, "$1AGENTS.md");
 
 /** The folder a file applies to: "pkg" for both pkg/CLAUDE.md and pkg/.claude/rules/a.md. */
 function scopeFolder(path: string): string {
@@ -135,7 +142,7 @@ async function selectFiles({ workspace, maxInputTokens }: PlanOptions, paths: re
   for (const path of paths) {
     // The offline check has already named the files that cannot be read.
     const source = await workspace.read(path).catch(() => null);
-    if (!source || source.document.text.trim() === "" || !mayBeSent(source.realPath)) continue;
+    if (!source || source.document.text.trim() === "" || !mayBeSent(source)) continue;
     const redacted = redact(source.document.text);
     const numberedText = numberLines(redacted.text);
     const size = estimateTokens(numberedText);

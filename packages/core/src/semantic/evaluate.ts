@@ -37,6 +37,7 @@ export interface SendPlan {
   model: string;
   files: string[];
   requests: number;
+  /** Close to what Claude counts. Other models can differ. */
   estimatedInputTokens: number;
 }
 
@@ -205,13 +206,21 @@ function readStored(format: Request["format"], stored: string | null): (Cost & {
   }
 }
 
+/**
+ * Claude counts more than the simple estimate, and every request also carries the answer format. Fitted to the 462
+ * benchmark answers, where the sum comes within 0.1%.
+ */
+const TOKENS_PER_REQUEST = 529;
+const TOKENS_PER_ESTIMATED = 1.58;
+
 function sendPlan(requests: readonly Request[], provider: EvaluationProvider): SendPlan {
+  const estimated = requests.reduce((sum, { system, user }) => sum + estimateTokens(system + user), 0);
   return {
     host: provider.host,
     model: provider.model,
     files: [...new Set(requests.flatMap(({ unit }) => unit.files.map((file) => file.path)))].sort(),
     requests: requests.length,
-    estimatedInputTokens: requests.reduce((sum, { system, user }) => sum + estimateTokens(system + user), 0),
+    estimatedInputTokens: Math.round(requests.length * TOKENS_PER_REQUEST + estimated * TOKENS_PER_ESTIMATED),
   };
 }
 

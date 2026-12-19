@@ -40,6 +40,8 @@ interface Entry {
 export class Findings implements vscode.Disposable {
   private readonly collection: vscode.DiagnosticCollection;
   private readonly byFile = new Map<string, Entry>();
+  /** The configuration of each folder at the last check. */
+  private readonly configs = new Map<string, Config>();
 
   constructor(name: string) {
     this.collection = vscode.languages.createDiagnosticCollection(name);
@@ -145,12 +147,15 @@ export class Findings implements vscode.Disposable {
   /** Drops what the configuration has switched off since. */
   applyConfig(folder: vscode.WorkspaceFolder, config: Config): void {
     const everything = { ...config, include: undefined, ignore: [] };
+    const before = this.configs.get(folder.uri.toString()) ?? everything;
+    this.configs.set(folder.uri.toString(), config);
     const custom = new Set(config.customDiagnostics.map(({ name }) => `custom/${name}`));
     this.update((found) => {
       const { ruleId, file } = found;
       const isOff = config.rules[ruleId] === "off" || (ruleId.startsWith("custom/") && !custom.has(ruleId));
-      const isIgnored = instructionKind(file, everything) && !instructionKind(file, config);
-      return isOff || isIgnored ? null : found;
+      // A file that never had a kind was imported, or the user asked about it.
+      const hadKind = instructionKind(file, everything) || instructionKind(file, before);
+      return isOff || (hadKind && !instructionKind(file, config)) ? null : found;
     }, folder);
   }
 
@@ -161,6 +166,12 @@ export class Findings implements vscode.Disposable {
       const isOtherGone = found.related && isGone(uriOf(entry, found.related.file));
       return isGone(entry.uri.toString()) || isOtherGone ? null : found;
     });
+  }
+
+  /** The files of a folder that have findings. */
+  files(folder: vscode.WorkspaceFolder): string[] {
+    const entries = [...this.byFile.values()].filter((entry) => entry.folder.uri.toString() === folder.uri.toString());
+    return [...new Set(entries.flatMap(({ found }) => found.map(({ file }) => file)))];
   }
 
   /** Whether a finding has one of its places in this file. */

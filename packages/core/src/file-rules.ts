@@ -13,12 +13,7 @@ export async function checkLinks(workspace: Workspace, source: SourceFile): Prom
     const resolution = await workspace.resolve(source.path, path);
     if (resolution.status === "file" || resolution.status === "folder") continue;
 
-    // The last place, because the label can be the same text as the target.
-    const written = source.document.text.slice(link.start, link.end).lastIndexOf(link.url) + link.start;
-    const found = written >= link.start;
-    const range = found
-      ? source.document.rangeAt(written, written + link.url.length)
-      : source.document.rangeAt(link.start, link.end);
+    const range = source.document.rangeAt(link.target.start, link.target.end);
     if (resolution.status === "outside") {
       const message = `The link to "${path}" leads outside the workspace, so it was not checked.`;
       findings.push({ ruleId: "outside-workspace", file: source.path, range, message });

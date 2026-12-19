@@ -16,6 +16,8 @@ const glob = z
   .string()
   .min(1)
   .refine((pattern) => !/[()]/.test(pattern), { error: "may not use parentheses" })
+  // There it means "one or more", and the ways to match multiply with every one.
+  .refine((pattern) => !/[\]}]\+/.test(pattern), { error: 'may not use "+" after "]" or "}"' })
   .refine(
     (pattern) =>
       pattern.length <= 200 &&

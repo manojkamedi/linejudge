@@ -51,6 +51,12 @@ describe("a small file cannot hang the tool", () => {
       `# ${'"'.repeat(3000)}\n## a\n### b\n#### c\n##### d\n${Array.from({ length: 2000 }, (_, index) => `###### ${index}\n`).join("")}`,
     ],
     ["pairs of stars and underscores", "a**b_".repeat(16_000)],
+    ["a key line with many headers", `-----BEGIN ${"PRIVATE"} KEY-----${"Version:".repeat(40)}`],
+    ["a key line with many blank lines", `-----BEGIN ${"PRIVATE"} KEY-----${"\n".repeat(200_000)}x`],
+    ["a key and many blank lines", `-----BEGIN ${"PRIVATE"} KEY-----\n${"a8Kd93mZ".repeat(8)}${"\n".repeat(200_000)}x`],
+    ["a key line with many backslashes", `-----BEGIN ${"PRIVATE"} KEY-----${"\\".repeat(200_000)}x`],
+    ["many key lines", `-----BEGIN ${"PRIVATE"} KEY-----\n`.repeat(20_000)],
+    ["many words before a key line", `-----BEGIN ${"A ".repeat(100_000)}`],
   ])("%s", async (_, text) => {
     await quick(() => lintTree({ "CLAUDE.md": text }));
   });
@@ -75,22 +81,47 @@ describe("a small file cannot hang the tool", () => {
     );
   });
 
-  test.each(["(a+)+b", "+(a|aa)b", "*a*a*a*a*a*a*ab", "**/a/**/a/**/a/**/a/**/a/**/a/**/a/b"])(
-    "the pattern %s in a configuration",
-    async (glob) => {
-      const name = `${"a".repeat(60)}/${"a/".repeat(30)}CLAUDE.md`;
-      await quick(async () => {
-        try {
-          await lintTree({ [name]: "x" }, parseConfig(JSON.stringify({ ignore: [glob] })));
-        } catch (error) {
-          expect(String(error)).toMatch(/ignore\.0: (?:has too many|may not use)/);
-        }
-      });
-    },
-  );
+  test.each([
+    "(a+)+b",
+    "+(a|aa)b",
+    "{a,aa}+b",
+    `${"[a]+".repeat(20)}b`,
+    "*a*a*a*a*a*a*ab",
+    "**/a/**/a/**/a/**/a/**/a/**/a/**/a/b",
+  ])("the pattern %s in a configuration", async (glob) => {
+    const name = `${"a".repeat(60)}/${"a/".repeat(30)}CLAUDE.md`;
+    await quick(async () => {
+      try {
+        await lintTree({ [name]: "x" }, parseConfig(JSON.stringify({ ignore: [glob] })));
+      } catch (error) {
+        expect(String(error)).toMatch(/ignore\.0: (?:has too many|may not use)/);
+      }
+    });
+  });
+
+  test("the hardest patterns within the limits end too", async () => {
+    const deep = `${"a/".repeat(60)}${"a".repeat(200)}/CLAUDE.md`;
+    const patterns = [
+      "*a*a*b",
+      "**/*a*a*b/**/*a*a*b",
+      "**/a/**/a/**/a/**/b",
+      "{a,aa}{a,aa}{a,aa}{a,aa}b",
+      "**/*a*a/**/*a*a/**/*b",
+    ];
+    const config = parseConfig(JSON.stringify({ ignore: patterns }));
+    await quick(() => lintTree({ [deep]: "x" }, config));
+  });
 
   test("ordinary patterns still work", () => {
-    const globs = ["**/*.md", "docs/**", "packages/*/src/**/*.{md,mdc}", "**/a/**/b/**/*.test.*", "!x", "[ab]*.md"];
+    const globs = [
+      "**/*.md",
+      "docs/**",
+      "packages/*/src/**/*.{md,mdc}",
+      "**/a/**/b/**/*.test.*",
+      "!x",
+      "[ab]*.md",
+      "c++/**",
+    ];
     expect(parseConfig(JSON.stringify({ ignore: globs, include: globs })).ignore).toEqual(globs);
   });
 });
@@ -122,6 +153,13 @@ describe("an odd file or link does not hide the other problems", () => {
     const { diagnostics, skipped } = await lint({ host, root: ROOT });
     expect(brief(diagnostics)).toEqual(["CLAUDE.md:1:1 broken-reference", "a/b/c/CLAUDE.md:1:1 broken-reference"]);
     expect(skipped).toEqual([{ path: "locked", reason: "denied" }]);
+  });
+
+  test("a file that could not be checked stays named when another file imports it", async () => {
+    const tree = { "CLAUDE.md": "@AGENTS.md", "AGENTS.md": "x".repeat(4 * 1024 * 1024 + 1) };
+    const { files, skipped } = await lintTree(tree);
+    expect(files.map(({ path }) => path)).toEqual(["CLAUDE.md"]);
+    expect(skipped.map(({ path, kind }) => `${path} ${kind}`)).toEqual(["AGENTS.md agents-md"]);
   });
 
   test("a file that could not be checked is named, and not counted as checked", async () => {
