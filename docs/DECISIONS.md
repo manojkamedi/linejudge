@@ -117,3 +117,10 @@ Small choices and the reason for each. Newest milestone last.
   when all files are checked.
 - **Editor models are asked for JSON in the prompt**, because that interface has no setting for it. Their
   token counts are estimates.
+
+## After milestone 5
+
+- **More depth, not more rules.** Other tools have hundreds of rules about the form of a file. `missing-script` is
+  the first that compares an instruction with the project itself, as `broken-reference` does for links.
+- **`missing-script` stays silent when in doubt.** Projects with several packages are left out, because the text
+  around a command often says where to run it, and a fixed rule cannot read that.

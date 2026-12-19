@@ -4,7 +4,7 @@
 
 **Milestone 1: offline checks and command line** (12-19-2026)
 
-- `linejudge-core`: file discovery, 16 kinds of instruction file, nine offline rules, secret masking
+- `linejudge-core`: file discovery, 16 kinds of instruction file, ten offline rules, secret masking
   and configuration.
 - `linejudge`: the command line, with terminal, JSON and SARIF 2.1.0 output.
 - Run on 75 instruction files in six public repositories: two findings, both in files that one
@@ -61,6 +61,12 @@
 - The README starts with the example and the use, and shows a real picture of the extension. The benchmark is
   written in plain words there, and [every number](bench/RESULTS.md) stays in the history.
 - The details are in [a reference page](docs/REFERENCE.md). Tests keep it complete and check every link to a section.
+
+**Commands that do not exist** (12-20-2026)
+
+- `missing-script` compares `npm run` and `pnpm run` commands with `package.json`. It has been tried on the
+  instruction files of five repositories without a false alarm. None of them had a real mistake of this kind, so
+  how often it helps is not known yet.
 
 ## Next
 

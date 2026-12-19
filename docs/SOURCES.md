@@ -6,7 +6,7 @@ File conventions change often. When one changes, update this page and
 
 ## Instruction files
 
-All checked on 12-19-2026.
+All checked on 12-19-2026, npm on 12-20-2026.
 
 | Fact                                                                                                                                                                                                                                                            | Source                                                                                                |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -24,6 +24,7 @@ All checked on 12-19-2026.
 | VS Code and Copilot: fields of `.prompt.md` files.                                                                                                                                                                                                              | <https://code.visualstudio.com/docs/agent-customization/prompt-files>                                 |
 | Codex: reads `AGENTS.override.md` before `AGENTS.md`, and stops adding files at 32 KiB in total by default.                                                                                                                                                     | <https://learn.chatgpt.com/docs/agent-configuration/agents-md>                                        |
 | Gemini CLI: `@file` imports, skipped in code, with a default maximum depth of five.                                                                                                                                                                             | <https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/memport.md>                     |
+| npm: `npm run <command>` runs an entry of the `scripts` object in package.json. `env` is built in, and `--if-present` accepts a missing script.                                                                                                                 | <https://docs.npmjs.com/cli/v11/commands/npm-run>                                                     |
 
 ## Model providers
 

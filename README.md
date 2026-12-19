@@ -3,11 +3,16 @@
 Finds mistakes in the files that instruct AI coding agents, such as CLAUDE.md, AGENTS.md, Cursor rules and Copilot
 instructions, and shows each one at its exact line.
 
-- **Offline checks** find broken links and imports, settings that the agent cannot read, leaked credentials and more.
-  They are free and send nothing anywhere.
+- **Offline checks** compare the files with your project: links and imports that lead nowhere, commands whose script
+  does not exist, settings that the agent cannot read, leaked credentials and more. They are free and send nothing
+  anywhere.
 - **Model checks** are optional. They ask a language model about problems that fixed rules cannot see, such as two
   instructions that contradict each other. Such checks are easy to write and hard to trust. So each one is on by
   default only after it has passed a [public benchmark](#benchmark), and the results are published, good or bad.
+
+linejudge has few rules on purpose. If you want hundreds of checks on the form of every configuration file, use
+[agnix](https://github.com/agent-sh/agnix), and run linejudge next to it for what a fixed pattern cannot see: whether
+your instructions agree with each other and with the project.
 
 **Status:** early version. It is not on npm or in the VS Code Marketplace yet, so you build it from the source.
 
@@ -98,6 +103,7 @@ Copilot instructions, prompts and agents. The reference has [the full list](docs
 | [`broken-reference`](docs/rules/broken-reference.md) | A link or import to a file that does not exist | error |
 | [`invalid-frontmatter`](docs/rules/invalid-frontmatter.md) | Settings at the top of a file that the tool cannot use | error |
 | [`secret-detected`](docs/rules/secret-detected.md) | What looks like a live credential. The value is never printed. | error |
+| [`missing-script`](docs/rules/missing-script.md) | An `npm run` or `pnpm run` command whose script is not in `package.json` | warning |
 | [`import-cycle`](docs/rules/import-cycle.md) | Files that import each other in a loop | warning |
 | [`import-depth`](docs/rules/import-depth.md) | An import nested deeper than the tool follows | warning |
 | [`oversized`](docs/rules/oversized.md) | A file above the size its tool recommends | warning |
