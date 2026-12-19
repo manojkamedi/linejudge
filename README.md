@@ -16,7 +16,7 @@ Early development. Nothing is published to npm or the VS Code Marketplace yet.
 | ------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Offline checks and command line | Working                                                                                                   |
 | Model-based checks              | Working against scripted test servers. Not yet run against a real model, so every rule is off by default. |
-| Benchmark                       | Not started, so there are no accuracy figures yet                                                         |
+| Benchmark | Built. No model has been measured yet. |
 | GitHub Action                   | Not started                                                                                               |
 | VS Code extension               | Not started                                                                                               |
 
@@ -119,6 +119,34 @@ folder, so an unchanged file is not sent again. `--no-cache` asks again.
 | `custom`     | `LINEJUDGE_BASE_URL`, any server with an OpenAI-style API | `LINEJUDGE_API_KEY`, if needed |
 
 Addresses and keys are read from the environment only. A repository's configuration cannot redirect them.
+
+## Benchmark
+
+How often is each model rule right? The benchmark answers that for one model at a time.
+
+- **Seeded corpus:** 131 small workspaces written for this project, each with the problems it contains
+  marked by line. Many look like a problem but are not, such as a rule with an explicit exception.
+- **Real files:** public instruction files at fixed commits. A person marks each finding right or wrong.
+
+A finding counts as right when the rule and the lines match a label. For a conflict, both sides have to match.
+A rule is on by default for a model only when that model reached 80% precision on the seeded corpus.
+
+<!-- benchmark:start, written by npm run bench:table -->
+
+### Seeded corpus
+
+No results for the current prompt and corpus yet.
+
+### Real files, marked by hand
+
+No results for the current prompt yet.
+
+<!-- benchmark:end -->
+
+**Read these numbers with care.** The seeded corpus is synthetic and was largely written by a language
+model, so precision on real files will be lower. With about 20 labels per rule the intervals are wide.
+
+To measure a model yourself, see [bench/README.md](bench/README.md).
 
 ## Command line
 

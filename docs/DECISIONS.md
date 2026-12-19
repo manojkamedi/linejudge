@@ -55,3 +55,22 @@ Small choices and the reason for each. Newest milestone last.
   benchmark will decide between the two.
 - **The model can rate a finding as a warning or as information, never as an error.** Only your
   configuration can do that.
+
+## Milestone 3
+
+- **A rule is on by default per model.** It has to reach 80% precision on the seeded corpus with that
+  exact provider and model. One strong model does not switch a rule on for weaker ones.
+- **A conflict counts as right only when both sides match the label.** One matching line could be luck.
+- **Repeats count neither for nor against.** Otherwise a model could raise its precision by repeating
+  itself.
+- **Unverified findings are reported apart from precision**, because the tool shows them only as
+  information. Their share has its own column.
+- **A case without a usable answer counts as missed**, and the number of such cases is shown.
+- **Intervals:** Wilson for precision and recall, and a bootstrap over whole cases for F1.
+- **The corpus stores files as `CLAUDE.md.txt`.** Coding agents that work in this repository would
+  otherwise load the test files, including the ones that try to give orders.
+- **Every case has its own text.** Shared background text would make one mistake count many times.
+- **The examples from the prompt do not appear in the corpus.** A test checks this.
+- **Review files stay local.** They quote other projects. The saved result holds only places and marks.
+- **Every finding has to be marked before a real-world result is saved.** Skipping the hard ones would
+  flatter the figure.
