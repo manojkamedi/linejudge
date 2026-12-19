@@ -62,9 +62,23 @@
   written in plain words there, and [every number](bench/RESULTS.md) stays in the history.
 - The details are in [a reference page](docs/REFERENCE.md). Tests keep it complete and check every link to a section.
 
+**Review before the first release** (12-19-2026)
+
+- Four fresh reviewers looked at the engine, the extension with the benchmark, the security and the documentation. Their
+  points were reproduced one by one. [Decisions](docs/DECISIONS.md#review-before-the-first-release) has what follows
+  from them.
+- Security: odd names cannot lead out of the checked folder any more, small hostile files cannot hang the tool, and the
+  action runs no code from the checkout.
+- Correctness: fewer false alarms for Claude Code, VS Code, Codex and Devin Desktop files, and a file that could not be
+  checked no longer looks clean.
+- Extension: findings disappear with their problem in every case that was found, and a running model check is not dropped
+  without a word.
+- Proof that nothing else moved: all 462 stored benchmark answers give the same scores with the new code. On 1,512
+  instruction files from ten public repositories the findings are the same, except that 38 now mark the target of a link
+  and not its label.
+
 ## Next
 
-- Finish the review before the release.
 - Publish: npm, the extension, then the action in the GitHub Marketplace.
 
 ## Known gaps
@@ -73,7 +87,11 @@
   with a real model.
 - The CI workflow passes on Linux, Windows and macOS, and tests the extension in VS Code 1.128 and the newest
   version. The release workflow has not run yet.
-- File symlinks are tested with an in-memory file system only. Folder links are tested on disk.
+- File symlinks are tested with an in-memory file system only. Folder links are tested on disk. The action was tested
+  with stand-in registries, and not yet as a published version.
+- In a folder without instruction files, the extension does not start by itself for a new `.cursorrules` or
+  `.windsurfrules`. It starts for every other kind.
+- Ollama may cut a long prompt without saying so when its context is small. Nobody has tried that yet.
 - The seeded cases and their labels were written by a Claude model, and checked by a Claude model. The planted
   problems are easy to spot, so expect lower numbers on real files. A person should check a sample.
 - The model check in the editor is tested with a stand-in server. Nobody has tried it with Copilot or in Cursor yet.

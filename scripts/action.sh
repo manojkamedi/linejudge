@@ -10,7 +10,7 @@ else
   home="$RUNNER_TEMP/linejudge-cli"
   mkdir -p "$home"
   (cd "$home" && npm install --prefix . --no-save --no-audit --no-fund --ignore-scripts "linejudge@$INPUT_VERSION") || exit 2
-  command=(node "$home/node_modules/linejudge/dist/cli.js")
+  command=("$home/node_modules/.bin/linejudge")
 fi
 
 options=(--fail-on "$INPUT_FAIL_ON")

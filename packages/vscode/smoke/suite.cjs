@@ -1,5 +1,7 @@
 // Runs inside a real editor. See run.mjs.
 const assert = require("node:assert/strict");
+const { mkdirSync, rmSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
 const vscode = require("vscode");
 
 const ID = "manojkamedi.linejudge";
@@ -27,7 +29,9 @@ async function until(what, condition, timeoutMs = 20_000) {
 
 exports.run = async () => {
   try {
-    await smokeTest();
+    const [folder] = vscode.workspace.workspaceFolders;
+    if (folder.name === "empty") await firstFileTest(folder);
+    else await smokeTest();
     console.log("SMOKE TEST PASSED");
   } catch (error) {
     // GitHub shows a line in this form on the page of the run.
@@ -35,6 +39,18 @@ exports.run = async () => {
     throw error;
   }
 };
+
+/** The editor looks for instruction files only when a folder opens, and here there is none yet. */
+async function firstFileTest(folder) {
+  const extension = vscode.extensions.getExtension(ID);
+  assert.equal(extension.isActive, false, "nothing to do in an empty folder");
+  const uri = vscode.Uri.joinPath(folder.uri, "CLAUDE.md");
+  writeFileSync(uri.fsPath, "# Rules\n\nRead @docs/deploy.md first.\n");
+  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
+  await until("the first instruction file of a folder is checked", () =>
+    vscode.languages.getDiagnostics(uri).some(({ source }) => source === "linejudge"),
+  );
+}
 
 async function smokeTest() {
   console.log(`editor ${vscode.version}, node ${process.versions.node}`);
@@ -55,6 +71,18 @@ async function smokeTest() {
   });
   assert.equal(document.getText(missing.range), "@docs/deploy.md");
   assert.equal(missing.severity, vscode.DiagnosticSeverity.Error);
+
+  // Agents and Git change files without the editor.
+  const target = join(folder.uri.fsPath, "docs", "deploy.md");
+  mkdirSync(join(folder.uri.fsPath, "docs"), { recursive: true });
+  writeFileSync(target, "# Deploy\n");
+  await until("the problem goes away when another program creates the missing file", () => {
+    return found("broken-reference").every(({ range }) => document.getText(range) !== "@docs/deploy.md");
+  });
+  rmSync(target);
+  await until("the problem comes back when the file is deleted", () => {
+    return found("broken-reference").some(({ range }) => document.getText(range) === "@docs/deploy.md");
+  });
 
   // The editor may cancel a request while it is still starting. The light bulb simply asks again, and so does this.
   const quickFixes = async (range) => {

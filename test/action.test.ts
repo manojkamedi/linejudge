@@ -43,15 +43,16 @@ beforeEach(() => {
     `#!/usr/bin/env bash
 pwd > "$BASE/npm-ran-in.txt"
 echo "$@" > "$BASE/npm-arguments.txt"
-mkdir -p node_modules/linejudge/dist
-cp "$BASE/package.js" node_modules/linejudge/dist/cli.js
+mkdir -p node_modules/.bin
+printf '#!/usr/bin/env bash\\nexec node "$BASE/package.js" "$@"\\n' > node_modules/.bin/linejudge
+chmod +x node_modules/.bin/linejudge
 `,
   );
   write("bin/npx", '#!/usr/bin/env bash\necho "npx must not be used" >&2\nexit 9\n');
   write("checkout/CLAUDE.md", "Use npm.\n");
   write("checkout/.npmrc", "registry=http://127.0.0.1:9/\nnode-options=--require ./planted.cjs\n");
   write("checkout/planted.cjs", 'require("node:fs").writeFileSync("planted-code-ran.txt", "");\n');
-  write("checkout/node_modules/linejudge/dist/cli.js", 'require("./../../../planted.cjs");\n');
+  write("checkout/node_modules/.bin/linejudge", "#!/usr/bin/env bash\nnode ./planted.cjs\n");
   mkdirSync(join(base, "temp"));
 });
 afterEach(() => rmSync(base, { recursive: true, force: true }));
