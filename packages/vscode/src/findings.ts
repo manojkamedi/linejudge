@@ -126,26 +126,33 @@ export class QuickFixes implements vscode.CodeActionProvider {
 
 async function turnOffEdit(folder: vscode.WorkspaceFolder, ruleId: string): Promise<vscode.WorkspaceEdit | null> {
   const uri = vscode.Uri.joinPath(folder.uri, CONFIG_FILE_NAME);
-  const edit = new vscode.WorkspaceEdit();
-  let document: vscode.TextDocument | null = null;
+  const existing = await readText(uri);
+  let text: string;
   try {
-    document = await vscode.workspace.openTextDocument(uri);
-  } catch {
-    // There is no configuration file yet.
-  }
-  try {
-    const text = turnOffRule(document?.getText() ?? null, ruleId);
-    if (document) {
-      const everything = new vscode.Range(0, 0, document.lineCount, 0);
-      edit.replace(uri, everything, text);
-    } else {
-      // In two steps, because VS Code 1.128 cannot apply a new file together with its content.
-      edit.createFile(uri, { ignoreIfExists: true });
-      edit.insert(uri, new vscode.Position(0, 0), text);
-    }
-    return edit;
+    text = turnOffRule(existing, ruleId);
   } catch {
     // The file is damaged. Its own error is already in the Problems panel.
+    return null;
+  }
+  const edit = new vscode.WorkspaceEdit();
+  if (existing !== null) {
+    const lines = existing.split(/\r\n|\r|\n/);
+    edit.replace(uri, new vscode.Range(0, 0, lines.length - 1, lines.at(-1)?.length ?? 0), text);
+  } else {
+    // In two steps, because VS Code 1.128 cannot apply a new file together with its content.
+    edit.createFile(uri, { ignoreIfExists: true });
+    edit.insert(uri, new vscode.Position(0, 0), text);
+  }
+  return edit;
+}
+
+/** Reads a file without opening it, because opening one starts a new check. */
+async function readText(uri: vscode.Uri): Promise<string | null> {
+  const open = vscode.workspace.textDocuments.find((document) => document.uri.toString() === uri.toString());
+  if (open) return open.getText();
+  try {
+    return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+  } catch {
     return null;
   }
 }

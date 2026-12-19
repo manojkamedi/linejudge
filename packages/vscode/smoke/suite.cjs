@@ -4,8 +4,18 @@ const vscode = require("vscode");
 
 const ID = "manojkamedi.linejudge";
 
+let current = "start";
+const started = Date.now();
+
+/** Names what is being tested, so that a failure says where it happened. */
+function step(what) {
+  current = what;
+  console.log(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${what}`);
+}
+
 /** Waits for the condition instead of for a fixed time. */
 async function until(what, condition, timeoutMs = 20_000) {
+  step(what);
   const end = Date.now() + timeoutMs;
   for (;;) {
     const result = await condition();
@@ -16,6 +26,17 @@ async function until(what, condition, timeoutMs = 20_000) {
 }
 
 exports.run = async () => {
+  try {
+    await smokeTest();
+    console.log("SMOKE TEST PASSED");
+  } catch (error) {
+    // GitHub shows a line in this form on the page of the run.
+    console.log(`::error title=Editor test::VS Code ${vscode.version}, at "${current}": ${error}`);
+    throw error;
+  }
+};
+
+async function smokeTest() {
   console.log(`editor ${vscode.version}, node ${process.versions.node}`);
   const extension = vscode.extensions.getExtension(ID);
   assert.ok(extension, "the extension is installed");
@@ -35,11 +56,19 @@ exports.run = async () => {
   assert.equal(document.getText(missing.range), "@docs/deploy.md");
   assert.equal(missing.severity, vscode.DiagnosticSeverity.Error);
 
-  const actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, missing.range);
-  const turnOff = actions.find(({ title }) => title === "Turn off broken-reference in linejudge.config.json");
-  assert.ok(turnOff, "there is a quick fix that turns the rule off");
+  // The editor may cancel a request while it is still starting. The light bulb simply asks again, and so does this.
+  const turnOff = await until("a quick fix offers to turn the rule off", async () => {
+    try {
+      const actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, missing.range);
+      return actions.find(({ title }) => title === "Turn off broken-reference in linejudge.config.json");
+    } catch (error) {
+      if (String(error).includes("Canceled")) return undefined;
+      throw error;
+    }
+  });
 
   // An unsaved edit counts at once.
+  step("an edit is applied");
   const edit = new vscode.WorkspaceEdit();
   edit.delete(uri, new vscode.Range(0, 0, document.lineCount, 0));
   await vscode.workspace.applyEdit(edit);
@@ -47,13 +76,14 @@ exports.run = async () => {
     "the findings follow an unsaved edit",
     () => found("broken-reference").length === 0 && found("empty-file").length === 1,
   );
+  step("undo");
   await vscode.commands.executeCommand("undo");
   await until("undo brings the findings back", () => found("broken-reference").length > 0);
 
+  step("the quick fix is applied");
   await vscode.workspace.applyEdit(turnOff.edit);
   await until("the quick fix takes effect", () => found("broken-reference").length === 0);
 
   const commands = await vscode.commands.getCommands(true);
   for (const { command } of extension.packageJSON.contributes.commands) assert.ok(commands.includes(command), command);
-  console.log("SMOKE TEST PASSED");
-};
+}
