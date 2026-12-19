@@ -67,9 +67,17 @@ export function measuredPrecision(
   );
 }
 
+/** In the form that the formatter would give it, because the lint step checks this file too. */
 export function measuredModule(measured: Record<string, Record<string, number>>): string {
+  const key = (name: string) => (/^[a-z_$][\w$]*$/i.test(name) ? name : JSON.stringify(name));
+  const block = (lines: readonly string[], indent: string) =>
+    lines.length === 0 ? "{}" : `{\n${lines.map((line) => `${indent}  ${line},\n`).join("")}${indent}}`;
+  const models = Object.entries(measured).map(([model, rules]) => {
+    const precision = Object.entries(rules).map(([id, value]) => `${key(id)}: ${value}`);
+    return `${key(model)}: ${block(precision, "  ")}`;
+  });
   return `/** Written by \`npm run bench:table\` from bench/results. Do not edit. */
-export const MEASURED_PRECISION: Readonly<Record<string, Readonly<Record<string, number>>>> = ${JSON.stringify(measured, null, 2)};
+export const MEASURED_PRECISION: Readonly<Record<string, Readonly<Record<string, number>>>> = ${block(models, "")};
 `;
 }
 

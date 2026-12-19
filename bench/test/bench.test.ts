@@ -20,7 +20,7 @@ import {
 } from "../src/run.js";
 import { scoreCase, scoreRules } from "../src/score.js";
 import { bootstrapF1, f1, wilson } from "../src/stats.js";
-import { historyDocument, measuredPrecision, readmeSection, replaceSection } from "../src/table.js";
+import { historyDocument, measuredModule, measuredPrecision, readmeSection, replaceSection } from "../src/table.js";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const corpus = loadCorpus(here("../corpus/seeded"));
@@ -429,4 +429,17 @@ describe("tables and defaults", () => {
     expect(once.slice(-200)).toBe(readme.slice(-200));
     expect(() => replaceSection("no markers", "x")).toThrow("markers are missing");
   });
+});
+
+test("the generated defaults have the format that the lint step expects", () => {
+  const measured = { "openai/some-model": { contradiction: 1, "cross-file-conflict": 0.9 }, "openai/other": {} };
+  expect(measuredModule(measured)).toContain(`= {
+  "openai/some-model": {
+    contradiction: 1,
+    "cross-file-conflict": 0.9,
+  },
+  "openai/other": {},
+};
+`);
+  expect(measuredModule({})).toContain("= {};\n");
 });
