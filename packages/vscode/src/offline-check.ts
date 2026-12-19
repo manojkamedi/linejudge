@@ -62,8 +62,9 @@ export class OfflineCheck implements vscode.Disposable {
     }
   }
 
-  private showConfigProblem(folder: vscode.WorkspaceFolder, { message }: ConfigError): void {
-    const range = { line: 0, character: 0, endLine: 0, endCharacter: 1 };
+  private showConfigProblem(folder: vscode.WorkspaceFolder, { message, position }: ConfigError): void {
+    const { line, character } = position ?? { line: 0, character: 0 };
+    const range = { line, character, endLine: line, endCharacter: character + 1 };
     const diagnostic = { ruleId: "configuration", severity: "error" as const, file: CONFIG_FILE_NAME, range, message };
     this.findings.set(folder, [CONFIG_FILE_NAME], [diagnostic]);
   }

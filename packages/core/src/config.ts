@@ -1,7 +1,9 @@
 import { z } from "zod";
+import { TextDocument } from "./document.js";
 import { KIND_IDS } from "./kinds.js";
 import { PROVIDER_IDS } from "./providers/index.js";
 import { RULE_IDS } from "./rules.js";
+import type { Position } from "./types.js";
 
 export const CONFIG_FILE_NAME = "linejudge.config.json";
 
@@ -59,14 +61,24 @@ export const DEFAULT_CONFIG: Config = configSchema.parse({});
 
 export class ConfigError extends Error {
   override name = "ConfigError";
+
+  constructor(
+    message: string,
+    /** Where the file stops being valid JSON, if the parser says so. */
+    readonly position?: Position,
+  ) {
+    super(message);
+  }
 }
 
 export function parseConfig(text: string, source = CONFIG_FILE_NAME): Config {
+  const document = new TextDocument(text);
   let data: unknown;
   try {
-    data = JSON.parse(text.replace(/^\uFEFF/, ""));
+    data = JSON.parse(document.text);
   } catch (error) {
-    throw new ConfigError(`${source} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new ConfigError(`${source} is not valid JSON: ${reason}`, brokenAt(document, reason));
   }
   const result = configSchema.safeParse(data);
   if (result.success) return result.data;
@@ -75,4 +87,11 @@ export function parseConfig(text: string, source = CONFIG_FILE_NAME): Config {
     return `  - ${where}${issue.message}`;
   });
   throw new ConfigError(`${source} has ${problems.length} problem(s):\n${problems.join("\n")}`);
+}
+
+/** The parser names the place in most of its messages. */
+function brokenAt(document: TextDocument, reason: string): Position | undefined {
+  if (reason.startsWith("Unexpected end")) return document.positionAt(document.text.trimEnd().length);
+  const offset = / at position (\d+)/.exec(reason)?.[1];
+  return offset === undefined ? undefined : document.positionAt(Number(offset));
 }

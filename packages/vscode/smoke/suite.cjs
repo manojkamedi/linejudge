@@ -57,15 +57,19 @@ async function smokeTest() {
   assert.equal(missing.severity, vscode.DiagnosticSeverity.Error);
 
   // The editor may cancel a request while it is still starting. The light bulb simply asks again, and so does this.
-  const turnOff = await until("a quick fix offers to turn the rule off", async () => {
+  const quickFixes = async (range) => {
     try {
-      const actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, missing.range);
-      return actions.find(({ title }) => title === "Turn off broken-reference in linejudge.config.json");
+      return await vscode.commands.executeCommand("vscode.executeCodeActionProvider", uri, range);
     } catch (error) {
       if (String(error).includes("Canceled")) return undefined;
       throw error;
     }
-  });
+  };
+  const turnOff = await until("a quick fix offers to turn the rule off", async () =>
+    (await quickFixes(missing.range))?.find(
+      ({ title }) => title === "Turn off broken-reference in linejudge.config.json",
+    ),
+  );
 
   // An unsaved edit counts at once.
   step("an edit is applied");
@@ -83,6 +87,23 @@ async function smokeTest() {
   step("the quick fix is applied");
   await vscode.workspace.applyEdit(turnOff.edit);
   await until("the quick fix takes effect", () => found("broken-reference").length === 0);
+
+  step("the configuration gets a comma too many");
+  const configUri = vscode.Uri.joinPath(folder.uri, "linejudge.config.json");
+  const config = await vscode.workspace.openTextDocument(configUri);
+  const damage = new vscode.WorkspaceEdit();
+  const damaged = '{\n  "rules": {\n    "oversized": "off",\n  }\n}\n';
+  damage.replace(configUri, new vscode.Range(0, 0, config.lineCount, 0), damaged);
+  await vscode.workspace.applyEdit(damage);
+  const mistake = await until("a damaged configuration is reported", () =>
+    vscode.languages.getDiagnostics(configUri).find(({ source }) => source === "linejudge"),
+  );
+  const { line, character } = mistake.range.start;
+  assert.deepEqual([line, character], [3, 2], "the mark is where the file breaks");
+  const [heading] = found("duplicate-heading");
+  const offered = await until("the light bulb answers", () => quickFixes(heading.range));
+  assert.ok(!offered.some(({ title }) => title.startsWith("Turn off")), "a damaged configuration is not overwritten");
+  assert.equal(config.getText().replaceAll("\r\n", "\n"), damaged);
 
   const commands = await vscode.commands.getCommands(true);
   for (const { command } of extension.packageJSON.contributes.commands) assert.ok(commands.includes(command), command);

@@ -217,3 +217,20 @@ test("estimateTokens counts four ASCII characters or one other character per tok
   expect(estimateTokens("abcdefgh")).toBe(2);
   expect(estimateTokens("漢字😀")).toBe(3);
 });
+
+test("a configuration that is not JSON says where it breaks", () => {
+  const breaksAt = (text: string) => {
+    try {
+      parseConfig(text);
+    } catch (error) {
+      return error instanceof ConfigError ? error.position : "another error";
+    }
+    return "no error";
+  };
+  // A comma too many, a comma too few, and a file that ends too early.
+  expect(breaksAt('{\n  "rules": {\n    "ambiguity": "warning",\n  }\n}\n')).toEqual({ line: 3, character: 2 });
+  expect(breaksAt('\uFEFF{\r\n  "ignore": []\r\n  "rules": {}\r\n}')).toEqual({ line: 2, character: 2 });
+  expect(breaksAt('{\n  "ignore":\n')).toEqual({ line: 1, character: 11 });
+  // Valid JSON with another mistake has no single place.
+  expect(breaksAt('{ "rules": 5 }')).toBeUndefined();
+});
