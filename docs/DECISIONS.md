@@ -81,3 +81,16 @@ Small choices and the reason for each. Newest milestone last.
   Because it adds text of its own, its results are listed separately and decide no defaults.
 - **A second opinion on the labels is blind.** The reviewer sees neither the case name nor whether a claim
   comes from a label or from a model, and only a person changes a label.
+
+## Milestone 4
+
+- **A named folder with nothing to check is mentioned.** When the configuration ignores it, silence would
+  look like a clean result. A file that is named directly is always checked.
+- **The action runs the tool twice**, once for the report and once for the log. Model answers come from the
+  cache the second time.
+- **Inputs of the action reach its script as environment variables**, so their text is never run as code.
+- **Every action is pinned to a commit**, and a test checks this.
+- **The release workflow publishes directly and not through npm's staging area.** Pushing the tag is the
+  approval. Staging can be switched on later without changing the packages.
+- **The README example, the rule pages, the links and the version numbers are tested**, so they cannot
+  drift away from the code unnoticed.

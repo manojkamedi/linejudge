@@ -8,13 +8,13 @@ AGENTS.md
   1:1     warning  This file is empty, so it gives the agent nothing to follow.  empty-file
 
 CLAUDE.md
-  4:1     error    The import "@docs/missing.md" does not exist. Claude Code looks for docs/missing.md.  broken-reference
-  6:24    error    The linked file "docs/style.md" does not exist.  broken-reference
-  6:60    info     The link to "../notes.md" leads outside the workspace, so it was not checked.  outside-workspace
-  12:1    warning  The heading "Testing" is already used on line 8. Merge the two sections or rename one.  duplicate-heading
+  6:1     error    The import "@docs/deploy.md" does not exist. Claude Code looks for docs/deploy.md.  broken-reference
+  8:24    error    The linked file "docs/style.md" does not exist.  broken-reference
+  8:78    info     The link to "../notes.md" leads outside the workspace, so it was not checked.  outside-workspace
+  19:1    warning  The heading "Testing" is already used on line 10. Merge the two sections or rename one.  duplicate-heading
 
 docs/setup.md
-  3:32    warning  These files import each other in a loop: CLAUDE.md -> docs/setup.md -> CLAUDE.md.  import-cycle
+  6:18    warning  These files import each other in a loop: CLAUDE.md -> docs/setup.md -> CLAUDE.md.  import-cycle
 
 3 files checked: 3 errors, 3 warnings, 1 info.
 "

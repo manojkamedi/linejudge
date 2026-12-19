@@ -43,20 +43,20 @@ afterEach(() => {
 
 describe("formats", () => {
   test("pretty", async () => {
-    const { code, stdout } = await cli(here("fixtures/flawed"));
+    const { code, stdout } = await cli(here("../../../examples/flawed"));
     expect(code).toBe(1);
     expect(stdout).toMatchSnapshot();
   });
 
   test("json keeps zero-based positions", async () => {
-    const { code, stdout } = await cli(here("fixtures/flawed"), "--format", "json", "CLAUDE.md");
+    const { code, stdout } = await cli(here("../../../examples/flawed"), "--format", "json", "CLAUDE.md");
     const output = JSON.parse(stdout);
     expect(code).toBe(1);
     expect(output.version).toBe(1);
     expect(output.files).toEqual([{ path: "CLAUDE.md", kind: "claude-memory" }]);
     expect(output.diagnostics[0]).toMatchObject({
       ruleId: "broken-reference",
-      range: { line: 3, character: 0, endLine: 3, endCharacter: 16 },
+      range: { line: 5, character: 0, endLine: 5, endCharacter: 15 },
     });
   });
 
@@ -65,7 +65,7 @@ describe("formats", () => {
     addFormats.default(ajv);
     const validate = ajv.compile(JSON.parse(readFileSync(here("schema/sarif-schema-2.1.0.json"), "utf8")));
 
-    const { stdout } = await cli(here("fixtures/flawed"), "--format", "sarif");
+    const { stdout } = await cli(here("../../../examples/flawed"), "--format", "sarif");
     const log = JSON.parse(stdout);
     validate(log);
     expect(validate.errors).toBeNull();
@@ -73,12 +73,12 @@ describe("formats", () => {
     expect(validate({ ...log, version: "1.0" })).toBe(false);
 
     const results: Array<{ message: { text: string }; locations: unknown[] }> = log.runs[0].results;
-    const missing = results.find((found) => found.message.text.includes("missing.md"));
+    const missing = results.find((found) => found.message.text.includes("deploy.md"));
     expect(missing?.locations).toEqual([
       {
         physicalLocation: {
           artifactLocation: { uri: "CLAUDE.md" },
-          region: { startLine: 4, startColumn: 1, endLine: 4, endColumn: 17 },
+          region: { startLine: 6, startColumn: 1, endLine: 6, endColumn: 16 },
         },
       },
     ]);

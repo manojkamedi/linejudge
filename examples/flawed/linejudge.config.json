@@ -1,0 +1,7 @@
+{
+  "rules": {
+    "contradiction": "warning",
+    "cross-file-conflict": "warning",
+    "ambiguity": "warning"
+  }
+}

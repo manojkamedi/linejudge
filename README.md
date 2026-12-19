@@ -4,21 +4,22 @@ A line judge calls each ball in or out, at the line. This tool does the same for
 instruct AI coding agents: it reads CLAUDE.md, AGENTS.md, Cursor rules, Copilot instructions and
 similar files, and calls each problem at its exact line.
 
-A second, optional pass will use a language model as the judge. Such checks are easy to write and
-hard to trust, so each one will be scored on a public labeled benchmark, and the results will be
-published here, good or bad.
+For problems that fixed rules cannot see, such as two instructions that contradict each other, it can ask
+a language model, which makes the model a judge as well. Such checks are easy to write and hard to trust.
+So each one is scored on a public labeled benchmark, for each model, and the results are published here,
+good or bad.
 
 ## Status
 
 Early development. Nothing is published to npm or the VS Code Marketplace yet.
 
-| Part                            | State                                                                                                     |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Offline checks and command line | Working                                                                                                   |
-| Model-based checks              | Working against scripted test servers. Not yet run against a real model, so every rule is off by default. |
-| Benchmark | Built. No model has been measured yet. |
-| GitHub Action                   | Not started                                                                                               |
-| VS Code extension               | Not started                                                                                               |
+| Part | State |
+| --- | --- |
+| Offline checks and command line | Working |
+| Model check | Working. Off by default until a model has been measured. |
+| Benchmark | Built. See the [results](#benchmark). |
+| GitHub Action | Written. It needs the npm package, so it cannot be used yet. |
+| VS Code extension | Not started |
 
 ## Try it
 
@@ -29,11 +30,11 @@ git clone https://github.com/manojkamedi/linejudge.git
 cd linejudge
 npm ci
 npm run build
-cd packages/cli/test/fixtures/flawed
-node ../../../dist/cli.js
+cd examples/flawed
+node ../../packages/cli/dist/cli.js
 ```
 
-That folder is flawed on purpose. The output is:
+That folder [has problems on purpose](examples/README.md). The output is:
 
 ```text
 .cursor/rules/api.mdc
@@ -43,13 +44,13 @@ AGENTS.md
   1:1     warning  This file is empty, so it gives the agent nothing to follow.  empty-file
 
 CLAUDE.md
-  4:1     error    The import "@docs/missing.md" does not exist. Claude Code looks for docs/missing.md.  broken-reference
-  6:24    error    The linked file "docs/style.md" does not exist.  broken-reference
-  6:60    info     The link to "../notes.md" leads outside the workspace, so it was not checked.  outside-workspace
-  12:1    warning  The heading "Testing" is already used on line 8. Merge the two sections or rename one.  duplicate-heading
+  6:1     error    The import "@docs/deploy.md" does not exist. Claude Code looks for docs/deploy.md.  broken-reference
+  8:24    error    The linked file "docs/style.md" does not exist.  broken-reference
+  8:78    info     The link to "../notes.md" leads outside the workspace, so it was not checked.  outside-workspace
+  19:1    warning  The heading "Testing" is already used on line 10. Merge the two sections or rename one.  duplicate-heading
 
 docs/setup.md
-  3:32    warning  These files import each other in a loop: CLAUDE.md -> docs/setup.md -> CLAUDE.md.  import-cycle
+  6:18    warning  These files import each other in a loop: CLAUDE.md -> docs/setup.md -> CLAUDE.md.  import-cycle
 
 3 files checked: 3 errors, 3 warnings, 1 info.
 ```
@@ -58,23 +59,25 @@ docs/setup.md
 
 These need no network and no configuration.
 
-| Rule                  | Reports                                                            | Default |
-| --------------------- | ------------------------------------------------------------------ | ------- |
-| `broken-reference`    | A link or import to a file that does not exist                     | error   |
-| `outside-workspace`   | A reference that leaves the workspace. The target is never opened. | info    |
-| `import-cycle`        | Files that import each other in a loop                             | warning |
-| `import-depth`        | An import nested deeper than the tool follows                      | warning |
-| `oversized`           | A file above the size its tool documents                           | warning |
-| `empty-file`          | A file with no instructions                                        | warning |
-| `invalid-frontmatter` | Frontmatter the tool cannot use                                    | error   |
-| `duplicate-heading`   | Two sibling sections with the same heading                         | warning |
-| `secret-detected`     | What looks like a live credential. The value is never printed.     | error   |
+| Rule | Reports | Default |
+| --- | --- | --- |
+| [`broken-reference`](docs/rules/broken-reference.md) | A link or import to a file that does not exist | error |
+| [`outside-workspace`](docs/rules/outside-workspace.md) | A reference that leaves the workspace. The target is never opened. | info |
+| [`import-cycle`](docs/rules/import-cycle.md) | Files that import each other in a loop | warning |
+| [`import-depth`](docs/rules/import-depth.md) | An import nested deeper than the tool follows | warning |
+| [`oversized`](docs/rules/oversized.md) | A file above the size its tool recommends | warning |
+| [`empty-file`](docs/rules/empty-file.md) | A file with no instructions | warning |
+| [`invalid-frontmatter`](docs/rules/invalid-frontmatter.md) | Frontmatter the tool cannot use | error |
+| [`duplicate-heading`](docs/rules/duplicate-heading.md) | Two sibling sections with the same heading | warning |
+| [`secret-detected`](docs/rules/secret-detected.md) | What looks like a live credential. The value is never printed. | error |
+
+Supported files: CLAUDE.md, `.claude/` rules, agents, commands and skills, AGENTS.md, GEMINI.md, SKILL.md,
+Cursor rules, Devin Desktop and Windsurf rules, and Copilot instructions, prompts and agents.
 
 ## Model check
 
-Optional. It asks a language model about problems that fixed rules cannot see. No model rule is on
-by default: a rule earns that only when the benchmark shows at least 80% precision. Until then,
-switch on the ones you want to try:
+Optional, and only with `--semantic`. A rule is on by default only for models that reached 80% precision
+in the [benchmark](#benchmark). Switch on others yourself:
 
 ```json
 {
@@ -83,40 +86,40 @@ switch on the ones you want to try:
 }
 ```
 
-```sh
-linejudge --semantic
-```
+| Rule | Looks for | Measured |
+| --- | --- | --- |
+| [`contradiction`](docs/rules/contradiction.md) | Two instructions in one file that cannot both be followed | yes |
+| [`cross-file-conflict`](docs/rules/cross-file-conflict.md) | The same, across a file and everything that loads with it | yes |
+| [`cross-tool-drift`](docs/rules/cross-tool-drift.md) | Files for different tools that answer one question differently | yes |
+| [`ambiguity`](docs/rules/ambiguity.md) | Wording an agent cannot act on or check | yes |
+| [`cognitive-load`](docs/rules/cognitive-load.md) | Deeply nested conditions or long chains of exceptions | not yet |
+| [`persona-inconsistency`](docs/rules/persona-inconsistency.md) | Conflicting role or tone instructions | not yet |
+| [`lint-leakage`](docs/rules/lint-leakage.md) | Style rules that a linter should enforce | not yet |
+| [`skill-leakage`](docs/rules/skill-leakage.md) | A long procedure in a file that is always loaded | not yet |
+| [`blind-reference`](docs/rules/blind-reference.md) | A pointer that does not say when to read it | not yet |
 
-| Rule                                               | Looks for                                                                        |
-| -------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `contradiction`                                    | Two instructions in one file that cannot both be followed                        |
-| `cross-file-conflict`                              | The same, across a file and everything that loads with it                        |
-| `cross-tool-drift`                                 | Files for different tools that answer one question differently                   |
-| `ambiguity`                                        | Wording an agent cannot act on or check                                          |
-| `cognitive-load`                                   | Deeply nested conditions or long chains of exceptions                            |
-| `persona-inconsistency`                            | Conflicting role or tone instructions                                            |
-| `lint-leakage`, `skill-leakage`, `blind-reference` | Three problems described in [arXiv 2606.15828](https://arxiv.org/abs/2606.15828) |
+"Measured" means that the benchmark has labeled cases for the rule. You can add your own rules with
+`"customDiagnostics": [{ "name": "no-emoji", "description": "Uses an emoji." }]`.
 
-You can add your own with `"customDiagnostics": [{ "name": "no-emoji", "description": "Uses an emoji." }]`.
-
-Every finding must quote the file. When the quote is not there, the finding was probably invented:
-it is marked unverified, shown as information, and never fails a run.
+Every finding must quote the file. When the quote is not there, the finding was probably invented: it is
+marked unverified, shown as information, and never fails a run. When a request would be too large,
+[`partly-evaluated`](docs/rules/partly-evaluated.md) names the files that were left out.
 
 ### What is sent where
 
-Nothing is sent without `--semantic`. With it, the text of your instruction files, the files they
-import and their paths go to the provider you choose, and the command names that host and the number of files
-before it sends them. Detected credentials are replaced first. Answers are kept in your user cache
-folder, so an unchanged file is not sent again. `--no-cache` asks again.
+Nothing is sent without `--semantic`. With it, the text of your instruction files, the files they import
+and their paths go to the provider you choose. The command names that host and the number of files before it sends
+them. Detected credentials are replaced first. Answers are kept in your user cache folder, so an
+unchanged file is not sent again. `--no-cache` asks again. There is no telemetry.
 
-| `--provider` | Sends to                                                  | Key                            |
-| ------------ | --------------------------------------------------------- | ------------------------------ |
-| `anthropic`  | api.anthropic.com                                         | `ANTHROPIC_API_KEY`            |
-| `openai`     | api.openai.com                                            | `OPENAI_API_KEY`               |
-| `openrouter` | openrouter.ai                                             | `OPENROUTER_API_KEY`           |
-| `gemini`     | generativelanguage.googleapis.com                         | `GEMINI_API_KEY`               |
-| `ollama`     | your own machine                                          | none                           |
-| `custom`     | `LINEJUDGE_BASE_URL`, any server with an OpenAI-style API | `LINEJUDGE_API_KEY`, if needed |
+| `--provider` | Sends to | Key |
+| --- | --- | --- |
+| `anthropic` | api.anthropic.com | `ANTHROPIC_API_KEY` |
+| `openai` | api.openai.com | `OPENAI_API_KEY` |
+| `openrouter` | openrouter.ai | `OPENROUTER_API_KEY` |
+| `gemini` | generativelanguage.googleapis.com | `GEMINI_API_KEY` |
+| `ollama` | your own machine | none |
+| `custom` | `LINEJUDGE_BASE_URL`, any server with an OpenAI-style API | `LINEJUDGE_API_KEY`, if needed |
 
 Addresses and keys are read from the environment only. A repository's configuration cannot redirect them.
 
@@ -129,7 +132,6 @@ How often is each model rule right? The benchmark answers that for one model at 
 - **Real files:** public instruction files at fixed commits. A person marks each finding right or wrong.
 
 A finding counts as right when the rule and the lines match a label. For a conflict, both sides have to match.
-A rule is on by default for a model only when that model reached 80% precision on the seeded corpus.
 
 <!-- benchmark:start, written by npm run bench:table -->
 
@@ -156,8 +158,8 @@ linejudge [paths] [--format pretty|json|sarif] [--fail-on error|warning|info]
 ```
 
 The tool never changes a file. It exits with 0 when nothing reaches the `--fail-on` level, 1 when
-something does, and 2 for wrong usage, wrong configuration or a provider error. JSON positions count from zero, as editors
-do. SARIF positions count from one, as the standard requires.
+something does, and 2 for wrong usage, wrong configuration or a provider error. JSON positions count
+from zero, as editors do. SARIF positions count from one, as the standard requires.
 
 ## Configuration
 
@@ -172,12 +174,66 @@ Optional. Put `linejudge.config.json` in the folder you run from:
 }
 ```
 
+## GitHub Actions
+
+This will work once the package is on npm. It checks every pull request and shows the findings in GitHub's
+code scanning:
+
+```yaml
+name: Instruction files
+on: [push, pull_request]
+permissions:
+  contents: read
+  security-events: write # to upload the report
+jobs:
+  linejudge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: linejudge
+        uses: manojkamedi/linejudge@v0.1.0
+      - if: always() && steps.linejudge.outputs.sarif-file != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ steps.linejudge.outputs.sarif-file }}
+```
+
+To add the model check, set `semantic: true`, `provider` and `model`, and pass the API key with `env`. Answers
+are cached between runs. Please read the note on [pull requests from strangers](SECURITY.md#in-github-actions) first.
+
+## Limits
+
+- The offline rules check form, not meaning.
+- A model can be wrong in both directions. Treat its findings as hints to look at, not as facts.
+- Token counts are estimates.
+- Text in a file can try to influence the model. Three benchmark cases test this, which is no guarantee.
+- linejudge reads files. It does not run an agent to see whether it follows them. Tools such as rulebench
+  and ruleproof do that.
+
+## Prior art
+
+linejudge builds on ideas from others. Their names link to their work:
+
+- [agnix](https://github.com/agent-sh/agnix) has hundreds of static rules and editor plugins. Use it for
+  schema-level checks of hooks, MCP and settings files.
+- [ctxlint](https://github.com/ctxlint/Ctxlint) and [agents-md-doctor](https://github.com/ItsHege/agents-md-doctor)
+  measured their static rules on real repositories.
+- [Claude_Linter](https://github.com/Santhosraj/Claude_Linter) tests its offline rules against the real
+  Claude Code program, and has an optional model check.
+- [Chat Customizations Evaluations](https://github.com/microsoft/vscode-chat-customizations-evaluation) by
+  Microsoft runs model checks in VS Code with Copilot. Its list of checks overlaps with the one here.
+- [Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828) by dos Santos, Costa,
+  Montandon, Silva and Valente describes three of the model rules, and published the precision of its own
+  detectors.
+
+On 12-19-2026 we found no other tool that publishes precision and recall for its model-based checks. If you
+know one, please open an issue. Details are in [the sources](docs/SOURCES.md#prior-art).
+
 ## More
 
-- [Sources](docs/SOURCES.md): where each tool's file conventions come from, and the prior art.
-- [Decisions](docs/DECISIONS.md): why things work the way they do.
-- For schema-level checks of hooks, MCP and settings files, use
-  [agnix](https://github.com/agent-sh/agnix).
+- [Contributing](CONTRIBUTING.md), including how to add a rule or a benchmark case
+- [Security](SECURITY.md)
+- [Decisions](docs/DECISIONS.md) and [sources](docs/SOURCES.md)
 
 ## License
 
