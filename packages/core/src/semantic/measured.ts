@@ -6,4 +6,10 @@ export const MEASURED_PRECISION: Readonly<Record<string, Readonly<Record<string,
     "cross-tool-drift": 1,
     ambiguity: 0.92,
   },
+  "anthropic/claude-sonnet-5-5": {
+    contradiction: 1,
+    "cross-file-conflict": 1,
+    "cross-tool-drift": 1,
+    ambiguity: 1,
+  },
 };

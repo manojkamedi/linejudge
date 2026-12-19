@@ -38,12 +38,13 @@
   and cancelling. Keys are kept in the editor's secret storage.
 - One package for both registries, and the rest of the release workflow.
 
-**First measurement** (12-19-2026)
+**First measurements** (12-19-2026)
 
-- claude-haiku-5-5 answered all 131 seeded cases through the Anthropic API: 231 requests in one minute, for
-  about $0.05. It found every planted problem, and all four measured rules are above 80% precision, so they are
-  on by default for this model.
-- It was wrong twice. Both times it called an instruction vague that is not.
+- claude-haiku-5-5 and claude-sonnet-5-5 answered all 131 seeded cases through the Anthropic API, each with 231
+  requests in about a minute, for $0.05 and $0.93. Both found every planted problem. The four measured rules are
+  on by default for both models.
+- Haiku was wrong twice: it called two instructions vague that are not. Sonnet made no mistake. The corpus is too
+  easy to tell such models apart.
 - A second Claude model checked all 92 labels without knowing the answers. It confirmed every label and agreed
   that both findings are wrong, so no label was disputed.
 
@@ -53,7 +54,7 @@
 
 ## Known gaps
 
-- Only one model is measured, through the Anthropic API. OpenAI, OpenRouter, Gemini and Ollama have not been tried
+- Only two models are measured, both through the Anthropic API. OpenAI, OpenRouter, Gemini and Ollama have not been tried
   with a real model.
 - The CI workflow passes on Linux, Windows and macOS, and tests the extension in VS Code 1.128 and the newest
   version. The release workflow has not run yet.
