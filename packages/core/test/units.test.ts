@@ -1,0 +1,210 @@
+import { describe, expect, test } from "vitest";
+import { findFrontmatter } from "../src/frontmatter.js";
+import { ConfigError, estimateTokens, findSecrets, maskSecrets, parseConfig, TextDocument } from "../src/index.js";
+import { builtInKind } from "../src/kinds.js";
+import { parseMarkdown } from "../src/markdown.js";
+import { dirname, join, normalize, relativeInside } from "../src/paths.js";
+import { findImports, linkedPath } from "../src/references.js";
+
+describe("TextDocument", () => {
+  test.each([
+    ["LF", "ab\ncd\n"],
+    ["CRLF", "ab\r\ncd\r\n"],
+    ["CR", "ab\rcd\r"],
+  ])("maps offsets with %s line breaks", (_, text) => {
+    const document = new TextDocument(text);
+    expect(document.positionAt(text.indexOf("d"))).toEqual({ line: 1, character: 1 });
+    expect(document.lineCount).toBe(2);
+    expect(document.lineRange(0)).toEqual({ line: 0, character: 0, endLine: 0, endCharacter: 2 });
+  });
+
+  test("ignores a byte-order mark, as editors do", () => {
+    const document = new TextDocument("\uFEFFabc");
+    expect(document.positionAt(document.text.indexOf("c"))).toEqual({ line: 0, character: 2 });
+  });
+
+  test("counts UTF-16 code units: an emoji is two, a CJK character and a tab are one", () => {
+    const text = "\t😀漢x";
+    expect(new TextDocument(text).positionAt(text.indexOf("x"))).toEqual({ line: 0, character: 4 });
+  });
+
+  test("handles an empty file and offsets past the end", () => {
+    const document = new TextDocument("");
+    expect(document.lineCount).toBe(1);
+    expect(document.positionAt(99)).toEqual({ line: 0, character: 0 });
+  });
+});
+
+describe("paths", () => {
+  test.each([
+    ["/a/./b/../c", "/a/c"],
+    ["/../../a", "/a"],
+    ["c:\\repo\\x", "C:/repo/x"],
+    ["C:/../x", "C:/x"],
+    ["//server/share/../x", "//server/x"],
+    ["a/../../b", "../b"],
+  ])("normalizes %s", (input, expected) => expect(normalize(input)).toBe(expected));
+
+  test("joins and splits at a file-system root", () => {
+    expect(join("/", "a")).toBe("/a");
+    expect(join("C:/", "a")).toBe("C:/a");
+    expect(dirname("C:/a")).toBe("C:/");
+    expect(dirname("/a")).toBe("/");
+  });
+
+  test("a sibling folder with the same prefix is outside", () => {
+    expect(relativeInside("/repo", "/repo-old/a", true)).toBeNull();
+    expect(relativeInside("/repo", "/repo/../etc/passwd", true)).toBeNull();
+    expect(relativeInside("/repo", "/repo/a/b", true)).toBe("a/b");
+  });
+
+  test("follows the case rules of the file system", () => {
+    expect(relativeInside("C:/Repo", "c:/repo/A.md", false)).toBe("A.md");
+    expect(relativeInside("/Repo", "/repo/A.md", true)).toBeNull();
+  });
+});
+
+describe("file kinds", () => {
+  test.each([
+    ["CLAUDE.md", "claude-memory"],
+    ["packages/api/CLAUDE.local.md", "claude-memory"],
+    [".claude/rules/api/style.md", "claude-rule"],
+    [".claude/agents/reviewer.md", "claude-agent"],
+    [".claude/commands/ship.md", "claude-command"],
+    [".claude/skills/deploy/SKILL.md", "claude-skill"],
+    [".github/skills/deploy/SKILL.md", "skill"],
+    [".cursor/rules/api.mdc", "cursor-rule"],
+    [".cursorrules", "cursor-legacy"],
+    [".devin/rules/api.md", "devin-rule"],
+    [".windsurf/rules/api.md", "devin-rule"],
+    [".windsurfrules", "devin-global"],
+    [".github/copilot-instructions.md", "copilot-instructions"],
+    [".github/instructions/py.instructions.md", "vscode-instructions"],
+    [".github/prompts/review.prompt.md", "vscode-prompt"],
+    [".github/agents/reviewer.agent.md", "vscode-agent"],
+    ["AGENTS.md", "agents-md"],
+    ["services/pay/AGENTS.override.md", "agents-md"],
+    ["GEMINI.md", "gemini-md"],
+    ["README.md", undefined],
+    // Cursor's editor ignores plain .md files here, so they are not treated as rules.
+    [".cursor/rules/api.md", undefined],
+  ])("%s is %s", (path, kind) => expect(builtInKind(path)?.id).toBe(kind));
+});
+
+describe("findImports", () => {
+  /** Certain paths as they are, possible ones with "maybe" in front. */
+  const imports = (text: string) =>
+    findImports(text, parseMarkdown(text).opaque).map(({ path, explicit }) => (explicit ? path : `maybe ${path}`));
+
+  test("finds paths wherever they stand in a line", () => {
+    expect(imports("@README.md\n- see @docs/a.md, then @./b.md.\n(@../c.md)")).toEqual([
+      "README.md",
+      "docs/a.md",
+      "./b.md",
+      "../c.md",
+    ]);
+  });
+
+  test("ends at an unescaped space and drops a section suffix", () => {
+    expect(imports("@Design\\ Docs/api.md now, @a.md#setup")).toEqual(["Design Docs/api.md", "a.md"]);
+  });
+
+  test("skips code spans, fenced blocks and HTML comments", () => {
+    expect(imports("`@a.md`\n\n```\n@b.md\n```\n\n~~~md\n@c.md\n~~~\n\n<!-- @d.md -->")).toEqual([]);
+  });
+
+  test("never treats e-mail, people, npm scopes, aliases or decorators as certain paths", () => {
+    const text =
+      "me@site.md @alice @types/node @types/chart.js @tsconfig/node22/tsconfig.json @/components @Injectable()";
+    expect(imports(text).filter((path) => !path.startsWith("maybe"))).toEqual([]);
+  });
+
+  test("ignores quoted paths, which Claude Code does not import", () => {
+    expect(imports('@"docs/a.md"')).toEqual([]);
+  });
+});
+
+describe("linkedPath", () => {
+  test.each([
+    ["docs/a.md#top", "docs/a.md"],
+    ["a%20b.md?plain=1", "a b.md"],
+    ["https://example.com/a.md", null],
+    ["mailto:a@b.c", null],
+    ["mdc:src/a.ts", null],
+    ["#top", null],
+    ["/docs/a.md", null],
+    ["{{file}}", null],
+    ["...", null],
+  ])("%s -> %s", (url, expected) => expect(linkedPath({ url, start: 0, end: 0 })).toBe(expected));
+
+  test("a footnote is not a link", () => {
+    expect(parseMarkdown("Text[^1]\n\n[^1]: notes.md").links).toEqual([]);
+  });
+});
+
+describe("findFrontmatter", () => {
+  test("a horizontal rule at the top is not frontmatter", () => {
+    expect(findFrontmatter("---\nSome text\n---\n")).toBeNull();
+    expect(findFrontmatter("---\n\n# Title")).toBeNull();
+  });
+
+  test("finds the body after CRLF frontmatter", () => {
+    const text = "---\r\na: 1\r\n---\r\nBody";
+    expect(text.slice(findFrontmatter(text)?.bodyStart)).toBe("\r\nBody");
+  });
+});
+
+// Built at run time, so that no scanner mistakes this file for a leak.
+const random = "a8Kd93mZq07LxPv52RtYw1BnCe64HsUj";
+const keyBlock = (edge: string) => `-----${edge} RSA ${"PRIVATE"} KEY-----`;
+const SECRETS: Array<[string, string]> = [
+  ["Anthropic API key", `sk-${"ant"}-api03-${random}`],
+  ["OpenRouter API key", `sk-${"or"}-v1-${random}${random}`],
+  ["OpenAI API key", `sk-${"proj"}-${random}`],
+  ["GitHub token", `gh${"p"}_${random}a1b2`],
+  ["GitLab token", `gl${"pat"}-${random.slice(0, 20)}`],
+  ["npm token", `npm${"_"}${random}a1b2`],
+  ["AWS access key ID", `AK${"IA"}Q7RT2ZXW9LMB4KDN`],
+  ["Google API key", `AI${"za"}${random}a1b`],
+  ["Slack token", `xox${"b"}-123456789012-${random}`],
+  ["Stripe live key", `sk_${"live"}_${random}`],
+  ["SendGrid API key", `SG${"."}${random.slice(0, 22)}.${random}abcdefghijk`],
+  ["Hugging Face token", `hf${"_"}${random}ab`],
+  ["private key", `${keyBlock("BEGIN")}\n${random}${random}\n${keyBlock("END")}`],
+];
+
+describe("secrets", () => {
+  test.each(SECRETS)("finds and masks: %s", (type, secret) => {
+    const text = `key: ${secret} end`;
+    expect(findSecrets(text)).toEqual([{ type, start: 5, end: 5 + secret.length }]);
+    expect(maskSecrets(text)).toBe(`key: [${type} removed] end`);
+  });
+
+  test("leaves placeholders alone", () => {
+    const text = `sk-${"ant"}-${"x".repeat(40)} AK${"IA"}IOSFODNN7EXAMPLE gh${"p"}_your_token_here`;
+    expect(findSecrets(text)).toEqual([]);
+  });
+});
+
+describe("parseConfig", () => {
+  test("accepts an empty object and fills in defaults", () => {
+    expect(parseConfig("{}")).toEqual({ ignore: [], customGlobs: [], rules: {}, limits: {} });
+  });
+
+  test.each([
+    ["{", /not valid JSON/],
+    ['{"rules":{"oversized":"loud"}}', /rules\.oversized/],
+    ['{"rules":{"no-such-rule":"off"}}', /no-such-rule/],
+    ['{"ignroe":[]}', /ignroe/],
+    ['{"customGlobs":[{"glob":"a.md","kind":"nope"}]}', /customGlobs\.0\.kind/],
+    ['{"limits":{"claude-memory":{"maxLines":0}}}', /limits\.claude-memory\.maxLines/],
+  ])("explains what is wrong with %s", (text, expected) => {
+    expect(() => parseConfig(text)).toThrow(ConfigError);
+    expect(() => parseConfig(text)).toThrow(expected);
+  });
+});
+
+test("estimateTokens counts four ASCII characters or one other character per token", () => {
+  expect(estimateTokens("abcdefgh")).toBe(2);
+  expect(estimateTokens("漢字😀")).toBe(3);
+});

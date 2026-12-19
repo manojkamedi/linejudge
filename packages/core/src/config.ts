@@ -1,0 +1,52 @@
+import { z } from "zod";
+import { KIND_IDS } from "./kinds.js";
+import { RULE_IDS } from "./rules.js";
+
+export const CONFIG_FILE_NAME = "linejudge.config.json";
+
+const globs = z.array(z.string().min(1));
+const positive = z.number().int().positive();
+
+const configSchema = z.strictObject({
+  $schema: z.string().optional(),
+  /** Check only files matching these globs. */
+  include: globs.optional(),
+  /** Skip files and folders matching these globs. */
+  ignore: globs.default([]),
+  /** Extra files to check, each treated as one of the known kinds. */
+  customGlobs: z
+    .array(z.strictObject({ glob: z.string().min(1), kind: z.enum(KIND_IDS).default("instructions") }))
+    .default([]),
+  rules: z.partialRecord(z.enum(RULE_IDS), z.enum(["error", "warning", "info", "off"])).default({}),
+  /** Size limits by kind. These replace the built-in limits of that kind. */
+  limits: z
+    .partialRecord(
+      z.enum(KIND_IDS),
+      z.strictObject({ maxLines: positive.optional(), maxTokens: positive.optional(), maxBytes: positive.optional() }),
+    )
+    .default({}),
+});
+
+export type Config = z.infer<typeof configSchema>;
+
+export const DEFAULT_CONFIG: Config = configSchema.parse({});
+
+export class ConfigError extends Error {
+  override name = "ConfigError";
+}
+
+export function parseConfig(text: string, source = CONFIG_FILE_NAME): Config {
+  let data: unknown;
+  try {
+    data = JSON.parse(text.replace(/^\uFEFF/, ""));
+  } catch (error) {
+    throw new ConfigError(`${source} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const result = configSchema.safeParse(data);
+  if (result.success) return result.data;
+  const problems = result.error.issues.map((issue) => {
+    const where = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
+    return `  - ${where}${issue.message}`;
+  });
+  throw new ConfigError(`${source} has ${problems.length} problem(s):\n${problems.join("\n")}`);
+}
