@@ -98,6 +98,7 @@ export async function discover(
     else if (info?.type === "file") await addFile(path, realPath, kind);
   }
 
+  const folders: string[] = [];
   if (paths.length === 0) await scan("");
   for (const given of paths) {
     const path = relativeInside(root, given, host.caseSensitive);
@@ -107,9 +108,19 @@ export async function discover(
     if (real === null || info === null) throw new PathError(`${given} does not exist`);
     const realPath = relativeInside(root, real, host.caseSensitive);
     if (realPath === null) throw new PathError(`${given} is a symlink to a path outside the workspace`);
-    if (info.type === "directory") await scan(path);
+    if (info.type === "directory") {
+      await scan(path);
+      folders.push(path);
+    }
     // A file named explicitly is checked even when no known kind matches it.
     else files.set(path, { path, kind: kindOf(path) ?? PLAIN_KIND, realPath });
+  }
+
+  // Someone who names a folder expects it to be checked. Silence would look like a clean result.
+  for (const folder of folders) {
+    const isInside = (path: string) => folder === "" || path.startsWith(`${folder}/`);
+    if ([...files.keys(), ...outside.keys()].some(isInside)) continue;
+    skipped.push({ path: folder || ".", reason: "It has no instruction files, or the configuration ignores them" });
   }
 
   const byPath = (a: { path: string }, b: { path: string }) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);

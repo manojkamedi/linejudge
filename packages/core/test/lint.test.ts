@@ -279,6 +279,16 @@ describe("which files are checked", () => {
     await expect(lintTree({ "CLAUDE.md": "x" }, {}, ["/other"])).rejects.toThrow("outside the workspace");
   });
 
+  test("says so when a folder that was named has nothing to check", async () => {
+    const tree = { "a/CLAUDE.md": "x", "b/CLAUDE.md": "@gone.md", "c/notes.txt": "x" };
+    const named = ["/repo/a", "/repo/b", "/repo/c"];
+    const { files, skipped } = await lintTree(tree, { ignore: ["b/**"] }, named);
+    expect(files.map((file) => file.path)).toEqual(["a/CLAUDE.md"]);
+    expect(skipped.map(({ path }) => path)).toEqual(["b", "c"]);
+    expect(skipped[0]?.reason).toContain("the configuration ignores them");
+    expect((await lintTree({ "readme.txt": "x" })).skipped).toEqual([]);
+  });
+
   test("reports a problem once when CLAUDE.md is a symlink to AGENTS.md", async () => {
     const { diagnostics } = await lintTree({ "AGENTS.md": "[x](gone.md)", "CLAUDE.md": { link: "/repo/AGENTS.md" } });
     expect(brief(diagnostics)).toEqual(["AGENTS.md:1:5 broken-reference"]);
