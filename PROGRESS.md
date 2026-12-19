@@ -26,19 +26,23 @@
 - Generated: the README table, the run history and the defaults for each model.
 - The scoring is tested with a model that knows every label and with one that makes known mistakes.
 
+**Milestone 4: CI and documentation** (12-19-2026)
+
+- The GitHub Action, a CI workflow for Linux, Windows and macOS, and the npm half of the release workflow.
+- The README, a page for each rule, the example repository, and guides for contributing, security and releases.
+- Tests that keep the README example, the rule pages, the links, the pinned actions and the versions right.
+
 ## Next
 
-**Run the benchmark on real models.** Only you can start these runs, because they cost money.
+**Run the benchmark.** Without an API key it runs through Claude Code and a subscription.
 
-**Milestone 4: CI and documentation.** The GitHub Action, the CI and release workflows, a page for each
-rule and the example repository.
+**Milestone 5: VS Code extension**, its packaging, and publishing to the VS Code Marketplace and Open VSX.
 
 ## Known gaps
 
-- No request has been made to a real model. Whether each provider follows the answer format reliably
-  is unknown until the benchmark runs.
-- Not yet run on Linux or macOS. That comes with the CI workflow in Milestone 4.
+- Only three benchmark cases have been answered by a real model, through Claude Code. Anthropic, OpenAI,
+  OpenRouter, Gemini and Ollama have not been tried directly.
+- The workflows and the action have not run on GitHub yet, so Linux and macOS are still untested.
 - File symlinks are tested with an in-memory file system only. Folder links are tested on disk.
 - The seeded cases and their labels were written by a language model. A person should check a sample.
-- Findings link to rule pages under `docs/rules/`, which are written in Milestone 4.
 - The answer cache is never cleaned up. Delete the folder to empty it.

@@ -1,0 +1,73 @@
+name: Linejudge check
+description: Checks CLAUDE.md, AGENTS.md, Cursor rules, Copilot instructions and similar files, and writes a SARIF report.
+author: manojkamedi
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  paths:
+    description: Files or folders to check, one per line. Default is the whole repository.
+    default: ""
+  fail-on:
+    description: Lowest severity that fails the step. One of error, warning or info.
+    default: error
+  sarif-file:
+    description: Where to write the SARIF report.
+    default: linejudge.sarif
+  semantic:
+    description: Set to true to also ask a language model. Pass the provider's API key as an environment variable.
+    default: "false"
+  provider:
+    description: Model provider. Default comes from linejudge.config.json.
+    default: ""
+  model:
+    description: Model name. Default comes from linejudge.config.json.
+    default: ""
+  version:
+    description: Version of linejudge on npm.
+    default: "0.1.0"
+  command:
+    description: Replaces the npm package. Only for testing this action.
+    default: ""
+
+outputs:
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ inputs.sarif-file }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+        package-manager-cache: false
+
+    # Unchanged files are answered from here and cost nothing.
+    - if: inputs.semantic == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/linejudge-cache
+        key: linejudge-answers-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: linejudge-answers-
+
+    # Inputs reach the script as environment variables, so their text is never run as code.
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/scripts/action.sh"
+      env:
+        LINEJUDGE_CACHE_DIR: ${{ runner.temp }}/linejudge-cache
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_SEMANTIC: ${{ inputs.semantic }}
+        INPUT_PROVIDER: ${{ inputs.provider }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_COMMAND: ${{ inputs.command }}
+
+    - if: always() && inputs.semantic == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/linejudge-cache
+        key: linejudge-answers-${{ github.run_id }}-${{ github.run_attempt }}

@@ -6,6 +6,7 @@
       "**",
       "!packages/cli/test/fixtures",
       "!packages/cli/test/schema",
+      "!examples",
       "!bench/corpus",
       "!bench/results",
       "!bench/RESULTS.md",
