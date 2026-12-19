@@ -101,3 +101,17 @@ test("the version is the same everywhere", () => {
   expect(check("v99.0.0").status).toBe(1);
   expect(check("latest").status).toBe(2);
 });
+
+test("no script starts before its constants are set", () => {
+  // The bundler turns a constant that comes too late into an empty variable, without an error.
+  const declaration = /^(?:import|export|const|let|async|function|class|interface|type)\b/;
+  for (const file of ["bench/src/cli.ts", "packages/cli/src/cli.ts"]) {
+    const lines = read(file).split("\n");
+    const start = lines.findIndex((line) => /^[a-z]/.test(line) && !declaration.test(line));
+    expect(start, file).toBeGreaterThan(0);
+    expect(
+      lines.slice(start).filter((line) => /^(?:const|let) /.test(line)),
+      file,
+    ).toEqual([]);
+  }
+});

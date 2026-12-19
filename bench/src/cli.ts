@@ -35,6 +35,7 @@ const folders = {
   review: join(bench, "review"),
   results: join(bench, "results"),
 };
+const SAMPLE_OF_UNDISPUTED_LABELS = 25;
 
 const HELP = `Usage:
   npm run bench -- --provider <name> --model <name>        Score a model on the seeded corpus
@@ -204,8 +205,6 @@ function readResults(): Result[] {
     return names.sort().map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as Result);
   });
 }
-
-const SAMPLE_OF_UNDISPUTED_LABELS = 25;
 
 function claims(): void {
   const given = positionals[0];
