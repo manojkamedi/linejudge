@@ -1,0 +1,186 @@
+{
+  "name": "linejudge",
+  "displayName": "Linejudge",
+  "description": "Checks CLAUDE.md, AGENTS.md, Cursor rules, Copilot instructions and similar files, and shows problems at their exact line.",
+  "version": "0.1.0",
+  "publisher": "manojkamedi",
+  "license": "MIT",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/manojkamedi/linejudge.git",
+    "directory": "packages/vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/manojkamedi/linejudge/issues"
+  },
+  "homepage": "https://github.com/manojkamedi/linejudge#readme",
+  "engines": {
+    "vscode": "^1.128.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "keywords": [
+    "CLAUDE.md",
+    "AGENTS.md",
+    "cursor rules",
+    "copilot instructions",
+    "linter"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:**/CLAUDE.md",
+    "workspaceContains:**/CLAUDE.local.md",
+    "workspaceContains:**/.claude/skills/**/SKILL.md",
+    "workspaceContains:**/.claude/rules/**/*.md",
+    "workspaceContains:**/.claude/agents/**/*.md",
+    "workspaceContains:**/.claude/commands/**/*.md",
+    "workspaceContains:**/SKILL.md",
+    "workspaceContains:**/.cursor/rules/**/*.mdc",
+    "workspaceContains:**/.cursorrules",
+    "workspaceContains:**/.devin/rules/**/*.md",
+    "workspaceContains:**/.windsurf/rules/**/*.md",
+    "workspaceContains:**/.windsurfrules",
+    "workspaceContains:**/.devin/global_rules.md",
+    "workspaceContains:**/.windsurf/global_rules.md",
+    "workspaceContains:**/.github/copilot-instructions.md",
+    "workspaceContains:**/*.instructions.md",
+    "workspaceContains:**/*.prompt.md",
+    "workspaceContains:**/*.agent.md",
+    "workspaceContains:**/AGENTS.md",
+    "workspaceContains:**/AGENTS.override.md",
+    "workspaceContains:**/AGENTS.local.md",
+    "workspaceContains:**/AGENT.md",
+    "workspaceContains:**/GEMINI.md",
+    "workspaceContains:linejudge.config.json"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Offline checks work. The model check is off until you trust the workspace."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Linejudge needs the files on disk."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "linejudge.checkWorkspace",
+        "title": "Check All Instruction Files",
+        "category": "Linejudge"
+      },
+      {
+        "command": "linejudge.modelCheckFile",
+        "title": "Check This File With a Language Model",
+        "category": "Linejudge",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "linejudge.modelCheckWorkspace",
+        "title": "Check All Instruction Files With a Language Model",
+        "category": "Linejudge",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "linejudge.chooseModelRules",
+        "title": "Choose What the Language Model Looks For",
+        "category": "Linejudge"
+      },
+      {
+        "command": "linejudge.setApiKey",
+        "title": "Set an API Key",
+        "category": "Linejudge"
+      },
+      {
+        "command": "linejudge.removeApiKey",
+        "title": "Remove an API Key",
+        "category": "Linejudge"
+      }
+    ],
+    "configuration": {
+      "title": "Linejudge",
+      "properties": {
+        "linejudge.provider": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "anthropic",
+            "openai",
+            "openrouter",
+            "gemini",
+            "ollama",
+            "custom"
+          ],
+          "enumItemLabels": [
+            "Editor",
+            "Anthropic",
+            "OpenAI",
+            "OpenRouter",
+            "Gemini",
+            "Ollama",
+            "Other server"
+          ],
+          "enumDescriptions": [
+            "The language models built into the editor, for example through Copilot. Needs no key.",
+            "Sends to api.anthropic.com. Needs a key.",
+            "Sends to api.openai.com. Needs a key.",
+            "Sends to openrouter.ai. Needs a key.",
+            "Sends to generativelanguage.googleapis.com. Needs a key.",
+            "Runs on your own computer. Needs no key.",
+            "A server with an OpenAI-style API, at the address below."
+          ],
+          "default": "editor",
+          "scope": "machine",
+          "order": 1,
+          "description": "Which language model service to ask. Nothing is sent before you run a model check and confirm it."
+        },
+        "linejudge.model": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 2,
+          "markdownDescription": "The model to ask, as the service names it. With `editor` you can leave this empty and choose from a list."
+        },
+        "linejudge.serverAddress": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "order": 3,
+          "markdownDescription": "Address of the other server, for example `http://localhost:1234/v1`. Only used when the service is `custom`."
+        },
+        "linejudge.modelRules": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "contradiction",
+              "cross-file-conflict",
+              "cross-tool-drift",
+              "ambiguity",
+              "cognitive-load",
+              "persona-inconsistency",
+              "lint-leakage",
+              "skill-leakage",
+              "blind-reference"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [],
+          "scope": "machine-overridable",
+          "order": 4,
+          "markdownDescription": "What the language model looks for. `linejudge.config.json` in a workspace comes first."
+        },
+        "linejudge.modelCheckOnSave": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "order": 5,
+          "description": "Also ask the language model each time you save an instruction file. Starts after you have confirmed one check by hand."
+        }
+      }
+    }
+  }
+}

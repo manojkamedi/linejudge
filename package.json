@@ -12,7 +12,7 @@
     "bench"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present && node packages/vscode/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -22,17 +22,23 @@
     "bench:marks": "npm run build --silent && node bench/dist/cli.js marks",
     "bench:table": "npm run build --silent && node bench/dist/cli.js table && npm run build --silent",
     "bench:check": "npm run build --silent && node bench/dist/cli.js table --check",
-    "bench:claims": "npm run build --silent && node bench/dist/cli.js claims"
+    "bench:claims": "npm run build --silent && node bench/dist/cli.js claims",
+    "vsix": "npm run build && cd packages/vscode && vsce package --no-dependencies --out linejudge.vsix",
+    "smoke:vscode": "npm run build && node packages/vscode/smoke/run.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@types/mdast": "4.0.4",
     "@types/node": "22.20.8",
     "@types/picomatch": "4.0.3",
+    "@types/vscode": "1.125.0",
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/vsce": "4.1.1",
     "ajv": "8.20.0",
     "ajv-draft-04": "1.0.0",
     "ajv-formats": "3.0.1",
     "esbuild": "0.28.2",
+    "ovsx": "1.5.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2",
     "yaml": "2.9.1"

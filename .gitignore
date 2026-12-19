@@ -3,6 +3,7 @@ dist/
 coverage/
 *.tgz
 *.vsix
+.vscode-test/
 .linejudge-cache/
 bench/cache/
 bench/review/

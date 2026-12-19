@@ -10,6 +10,7 @@ const PLACES = [
   ["packages/core/package.json", /^( {2}"version": ")([^"]+)(")/m],
   ["packages/cli/package.json", /^( {2}"version": ")([^"]+)(")/m],
   ["packages/cli/package.json", /("linejudge-core": ")([^"]+)(")/],
+  ["packages/vscode/package.json", /^( {2}"version": ")([^"]+)(")/m],
   ["bench/package.json", /("linejudge-core": ")([^"]+)(")/],
   ["action.yml", /(description: Version of linejudge on npm\.\r?\n\s+default: ")([^"]+)(")/],
 ];
