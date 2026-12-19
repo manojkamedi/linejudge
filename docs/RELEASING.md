@@ -1,7 +1,8 @@
 # Releasing
 
-Pushing a version tag publishes `linejudge-core` and `linejudge` to npm and creates a GitHub release. The
-repository stores no npm token: npm trusts the workflow file itself.
+Pushing a version tag publishes `linejudge-core` and `linejudge` to npm, the extension to the VS Code
+Marketplace and Open VSX, and creates a GitHub release. The repository stores no passwords or tokens: each
+registry trusts the workflow file itself.
 
 ## Once, before the first automatic release
 
@@ -35,6 +36,56 @@ Only the owner of the npm account can do these steps.
 
 Details: <https://docs.npmjs.com/trusted-publishers>
 
+## Once, for the extension
+
+Only the owner can do these steps. Until they are done, a release skips both registries and only attaches the
+extension to the GitHub release.
+
+**VS Code Marketplace**
+
+1. Open <https://marketplace.visualstudio.com/manage> and sign in with a Microsoft account.
+2. Create the publisher with the ID `manojkamedi`. The ID can never be changed.
+3. Open the publisher, select **Trusted Publishing**, expand **Create** and enter:
+
+   | Field            | Value              |
+   | ---------------- | ------------------ |
+   | Policy name      | `Release workflow` |
+   | Repository owner | `manojkamedi`      |
+   | Repository       | `linejudge`        |
+   | Workflow         | `release.yml`      |
+   | Environment      | leave empty        |
+
+Details: <https://code.visualstudio.com/api/working-with-extensions/publishing-extension>
+
+**Open VSX**, which Cursor, Devin Desktop and others use
+
+1. Create an Eclipse account at <https://accounts.eclipse.org/user/register>. Enter `manojkamedi` as the
+   GitHub username.
+2. Sign in to <https://open-vsx.org> with GitHub. In **Settings > Profile**, choose **Log in with Eclipse**, then
+   read and sign the Publisher Agreement.
+3. In **Settings > Access Tokens**, create a token. You need it once, to create the namespace:
+
+   ```sh
+   npx ovsx create-namespace manojkamedi -p <token>
+   ```
+
+   Delete the token afterwards.
+4. In <https://open-vsx.org/user-settings/trusted-publishers>, register the repository and `release.yml`. Only an
+   owner of the namespace can do this. If the page does not list it, first
+   [claim the namespace](https://github.com/eclipse/openvsx/wiki/Namespace-Access).
+
+Details: <https://github.com/eclipse/openvsx/wiki/Publishing-Extensions>
+
+**Switch it on**
+
+In the GitHub repository, open **Settings > Secrets and variables > Actions > Variables** and add
+`PUBLISH_EXTENSION` with the value `true`.
+
+**If a first release has to be manual**
+
+Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choose **New extension** and upload
+it. For Open VSX, run `npx ovsx publish linejudge.vsix -p <token>`.
+
 ## Every release
 
 1. Set the version in every place, then commit:
@@ -61,12 +112,11 @@ Details: <https://docs.npmjs.com/trusted-publishers>
 
 - **The tag does not match.** The workflow stops before it publishes anything. Delete the tag, fix the
   version and tag again.
-- **Only one package was published.** Run the failed job again. It skips what is already on npm.
+- **Only some of it was published.** Run the failed jobs again. Each one skips what is already there.
 - **A bad version is out.** Publish a fixed version. Then run `npm deprecate linejudge@0.2.0 "Use 0.2.1"`.
   A version number can never be used twice.
 
 ## Later
 
-The VS Code Marketplace and Open VSX are added together with the extension. The GitHub Marketplace listing
-of the action is called "Linejudge check", because an action cannot have the name of a GitHub user, and
+The GitHub Marketplace listing of the action is called "Linejudge check", because an action cannot have the name of a GitHub user, and
 [`linejudge`](https://github.com/linejudge) is one.

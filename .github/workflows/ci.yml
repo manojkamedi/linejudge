@@ -64,3 +64,26 @@ jobs:
         env:
           FLAWED: ${{ steps.flawed.outcome }}
         run: test "$FLAWED" = failure && test -s linejudge.sarif && test -s broken.sarif
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24 # The test tool for the editor needs it
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Oldest supported editor
+        run: xvfb-run --auto-servernum node packages/vscode/smoke/run.mjs
+      - name: Newest editor
+        run: xvfb-run --auto-servernum node packages/vscode/smoke/run.mjs stable
+      - run: npm run vsix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linejudge-vsix
+          path: packages/vscode/linejudge.vsix
+          if-no-files-found: error

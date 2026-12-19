@@ -41,13 +41,83 @@ jobs:
             fi
           done
 
+  # One package is built here, and exactly this file goes to every registry.
+  extension:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/version.mjs check "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run build
+      - run: xvfb-run --auto-servernum node packages/vscode/smoke/run.mjs
+      - run: npm run vsix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linejudge-vsix
+          path: packages/vscode/linejudge.vsix
+          if-no-files-found: error
+
+  # The next two wait until the repository variable PUBLISH_EXTENSION is "true". See docs/RELEASING.md.
+  marketplace:
+    needs: [npm, extension]
+    if: vars.PUBLISH_EXTENSION == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # The Marketplace exchanges this for a short-lived token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linejudge-vsix
+      - run: npx vsce publish --oidc --skip-duplicate --packagePath linejudge.vsix
+
+  open-vsx:
+    needs: [npm, extension]
+    if: vars.PUBLISH_EXTENSION == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Open VSX exchanges this for a short-lived token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linejudge-vsix
+      - run: npx ovsx publish --trusted-publishing --skip-duplicate --packagePath linejudge.vsix
+
   github:
-    needs: npm
+    needs: [npm, extension]
     runs-on: ubuntu-latest
     permissions:
       contents: write # To create the GitHub release
     steps:
-      - name: Create the GitHub release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linejudge-vsix
+      - name: Create the GitHub release with the extension attached
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" linejudge.vsix --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

@@ -49,6 +49,18 @@ All checked on 12-19-2026.
 | Open VSX: `ovsx publish --trusted-publishing` needs a trusted publisher registered by the namespace owner. The namespace must exist first.                                                                                               | <https://github.com/eclipse/openvsx/blob/master/cli/README.md>                                        |
 | GitHub Marketplace: an action's name cannot match a GitHub user or organization, unless that owner publishes it.                                                                                                                         | <https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace> |
 
+## Editors
+
+All checked on 12-19-2026.
+
+| Fact                                                                                         | Source                                                                 |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Devin Desktop uses VS Code 1.141.2.                                                          | <https://docs.devin.ai/desktop/changelog>                              |
+| Cursor 3.19.7 reports VS Code 1.128.0. This is a report by a third party, not by Cursor.     | <https://github.com/cluesmith/codev/issues/1608>                       |
+| VS Code 1.128 runs extensions on Node 24.                                                    | <https://github.com/microsoft/vscode/blob/1.128.0/remote/.npmrc>       |
+| The language model interface has no system messages, needs consent, and may offer no models. | <https://code.visualstudio.com/api/extension-guides/ai/language-model> |
+| An extension can limit itself in workspaces that are not trusted.                            | <https://code.visualstudio.com/api/extension-guides/workspace-trust>   |
+
 ## Prior art
 
 Read on 12-19-2026. "Accuracy" means published precision or recall.

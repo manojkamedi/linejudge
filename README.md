@@ -19,7 +19,7 @@ Early development. Nothing is published to npm or the VS Code Marketplace yet.
 | Model check | Working. Off by default until a model has been measured. |
 | Benchmark | Built. See the [results](#benchmark). |
 | GitHub Action | Written. It needs the npm package, so it cannot be used yet. |
-| VS Code extension | Not started |
+| VS Code extension | Working. Not in the Marketplace yet, see [below](#vs-code). |
 
 ## Try it
 
@@ -173,6 +173,21 @@ Optional. Put `linejudge.config.json` in the folder you run from:
   "customGlobs": [{ "glob": "docs/agent/*.md", "kind": "instructions" }]
 }
 ```
+
+## VS Code
+
+The extension shows the same findings in the Problems panel while you type, with quick fixes that apply a
+suggested text or turn a rule off. It also works in editors based on VS Code 1.128 or later, such as Cursor
+and Devin Desktop. Until it is in the Marketplace, build and install it yourself:
+
+```sh
+npm ci
+npm run vsix
+code --install-extension packages/vscode/linejudge.vsix
+```
+
+The model check can use the editor's own language models, so people with Copilot need no key. It shows what
+goes where and asks before the first request. See [its README](packages/vscode/README.md).
 
 ## GitHub Actions
 

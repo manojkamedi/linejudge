@@ -94,3 +94,24 @@ Small choices and the reason for each. Newest milestone last.
   approval. Staging can be switched on later without changing the packages.
 - **The README example, the rule pages, the links and the version numbers are tested**, so they cannot
   drift away from the code unnoticed.
+
+## Milestone 5
+
+- **The extension needs VS Code 1.128 or later.** Cursor moved to 1.128 in September 2026, according to
+  [a report from another project](https://github.com/cluesmith/codev/issues/1608), and Devin Desktop uses 1.141. There was no Cursor
+  release between 1.105 and 1.128, so a lower number would only reach outdated installations.
+- **`packages/vscode` is not an npm workspace.** Its name has to be `linejudge`, as the extension ID requires,
+  and npm does not allow two workspaces with one name. It is built and tested from the root.
+- **One bundled CommonJS file.** It works in every editor based on VS Code, and the package needs no
+  `node_modules`.
+- **Offline checks cover open files.** "Check All Instruction Files" covers the rest. Scanning a large
+  repository on every key press would be slow.
+- **The service, the model and the server address are settings of the machine.** A workspace cannot change
+  them, and `semantic.provider` in a repository's configuration is ignored in the editor.
+- **Consent is asked once per destination and workspace.** Checking all files asks every time, with the
+  number of files and tokens.
+- **Model findings move along when other lines change** and disappear when their own text changes.
+- **Checking one file covers that file and its imports.** Conflicts with files in parent folders are found
+  when all files are checked.
+- **Editor models are asked for JSON in the prompt**, because that interface has no setting for it. Their
+  token counts are estimates.

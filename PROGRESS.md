@@ -32,11 +32,16 @@
 - The README, a page for each rule, the example repository, and guides for contributing, security and releases.
 - Tests that keep the README example, the rule pages, the links, the pinned actions and the versions right.
 
+**Milestone 5: VS Code extension** (12-19-2026)
+
+- Findings in the Problems panel while you type, quick fixes, and the model check with consent, progress
+  and cancelling. Keys are kept in the editor's secret storage.
+- One package for both registries, and the rest of the release workflow.
+
 ## Next
 
-**Run the benchmark.** Without an API key it runs through Claude Code and a subscription.
-
-**Milestone 5: VS Code extension**, its packaging, and publishing to the VS Code Marketplace and Open VSX.
+- Run the benchmark, then decide about disputed labels.
+- Publish: npm, then the extension.
 
 ## Known gaps
 
@@ -45,4 +50,5 @@
 - The workflows and the action have not run on GitHub yet, so Linux and macOS are still untested.
 - File symlinks are tested with an in-memory file system only. Folder links are tested on disk.
 - The seeded cases and their labels were written by a language model. A person should check a sample.
+- The model check in the editor is tested with a stand-in for the editor. Nobody has tried it with Copilot yet.
 - The answer cache is never cleaned up. Delete the folder to empty it.
