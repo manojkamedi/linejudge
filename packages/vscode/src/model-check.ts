@@ -130,6 +130,8 @@ export class ModelCheck implements vscode.Disposable {
       const changed = await host.changed();
       if (controller.signal.aborted) return undefined;
       for (const skipped of result.skipped) this.log.warn(`Not checked: ${skipped.path} (${skipped.reason})`);
+      for (const file of result.semantic?.notSent ?? [])
+        this.log.warn(`Not sent, because it may hold secrets: ${file}`);
 
       const isFromModel = ({ ruleId, verified }: Diagnostic) => verified !== undefined || ruleId === "partly-evaluated";
       // Text that has changed since is no longer what the model saw.

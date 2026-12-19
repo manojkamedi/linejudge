@@ -293,6 +293,29 @@ describe("only the private key is replaced", () => {
     expect(maskSecrets(`${key}\n\nUse npm.`)).toContain("Use npm.");
   });
 
+  test.each([
+    ["words in brackets", `${open} (rest omitted)`],
+    ["more JSON", `{"key":"${open.replaceAll("\n", "\\n")}", "client_email":"a@b"}`],
+    ["a comment", `KEY="${open}" # dev key`],
+    ["more JSON after a short row", `{"key":"${open.replaceAll("\n", "\\n")}\\nAbcDef==", "client_email":"a@b"}`],
+  ])("a key without an END line is replaced although %s follow on its line", (_, key) => {
+    expect(maskSecrets(key)).not.toContain(row);
+    expect(maskSecrets(key)).not.toContain("AbcDef");
+  });
+
+  const note = "this is the development key of the billing service, rotate it every month please, ok";
+  test.each([
+    ["above", `${keyBlock("BEGIN")}\n# ${note}\n${row}\n${keyBlock("END")}`],
+    ["beside", `${keyBlock("BEGIN")}\n${row} <- ${note}\n${keyBlock("END")}`],
+  ])("a short key with a long note %s it is replaced", (_, key) => {
+    expect(maskSecrets(key)).toBe("[private key removed]");
+  });
+
+  test("a list and a heading after a key without its END line stay", () => {
+    const rest = "\n\n- packages/core/src/engine\n- src/components/Button\n\n## Internationalization\n\nUse npm.";
+    expect(maskSecrets(open + rest)).toBe(`[private key removed]${rest}`);
+  });
+
   test("a heading after a key without its END line stays", () => {
     expect(maskSecrets(`${open}\n\n# Setup\n\nUse npm.`)).toBe("[private key removed]\n\n# Setup\n\nUse npm.");
   });
@@ -304,11 +327,18 @@ describe("only the private key is replaced", () => {
 
   test.each([
     ["paths", "- packages/core/src/semantic/evaluate/index\n- packages/core/src/semantic/plan/index"],
+    ["paths with capitals and digits", "- packages/server/src/Certificates2\n- packages/client/src/Certificates"],
+    ["a guide", "See docs/Security/KeyRotation2024/HowToRevokeAKey for what to do."],
     ["commits", "8e8c483db84b4bee98b60c0593521ed34d9990e8"],
     ["a placeholder", "x".repeat(64)],
   ])("a mention above %s is no key", (_, below) => {
     expect(findSecrets(`Never commit \`${keyBlock("BEGIN")}\` blocks.\n\n${below}\n`)).toEqual([]);
   });
+});
+
+test("a path on the same line as a mention is no key", () => {
+  const text = `- Never commit \`${keyBlock("BEGIN")}\`. See docs/Security/KeyRotation2024/HowToRevokeAKey for what to do.`;
+  expect(findSecrets(text)).toEqual([]);
 });
 
 describe("parseConfig", () => {

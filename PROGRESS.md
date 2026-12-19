@@ -77,28 +77,23 @@
   instruction files from ten public repositories the findings are the same, except that 38 now mark the target of a link
   and not its label.
 
+**Second review** (12-20-2026)
+
+- A second fresh review of these fixes found eight more points. All are closed, each with a test that failed first:
+  - Security: private keys are found in linear time and in every layout that was named, two more slow patterns are refused,
+    and a file that could not be checked fails the run also when another file imports it.
+  - Model check: files that the user names are sent whatever their ending, and `AGENTS.md` is compared with the files of
+    other tools also beside an `AGENTS.override.md`.
+  - Positions and the editor: a link is marked at its target even when its title repeats it, and findings in files that
+    are not open disappear with their problem.
+- A fresh reviewer then looked at these changes. What it found was reproduced and fixed too: the limits for patterns were
+  not enough, so the tool now matches them itself. Private keys were looked for again by how random they are, which
+  found every key in 90,500 generated texts. Files that usually hold secrets are not sent, and the tool says so.
+- The number of tokens announced before a model check is realistic now: 350,792 for a benchmark run in which Claude
+  counted 351,124.
+- All 462 stored benchmark answers still give the same scores, and 31 groups of real files the same findings.
+
 ## Next
-
-A second fresh review looked at these fixes. Its points have to be closed before anything is published, each with a test
-that fails first:
-
-1. `secrets.ts`: `-----BEGIN PRIVATE KEY-----` followed by `Version:` 40 times, or by thousands of blank lines, hangs the
-   tool. Find the key without one large regular expression, in linear time.
-2. `secrets.ts`: real private keys in some layouts are no longer found and would reach the model: in comments (`#`, `//`,
-   `*`), in lists, with line numbers, joined with `+`, as Python bytes, with `\` at the end of a line, in JSON inside
-   JSON, with `<br>` or backticks, or with words after the first line.
-3. `engine.ts`: when CLAUDE.md imports an AGENTS.md that cannot be checked, the run still ends with 0. The entry with
-   `kind` has to win.
-4. `engine.ts`, `plan.ts`: files that the user names, such as `prompts/a.yaml`, are silently not sent. Only a link to a
-   file with another name, such as `.env`, should be left out.
-5. `config.ts`: `{a,aa}+b` and a row of `[a]+` get around the limits for patterns. Refuse `+` after `]` and `}`.
-6. `offline-check.ts`, `findings.ts`: after a check of all files, a finding stays when another program fixes a file that
-   is not open, when a `customGlobs` entry is removed, or when a file can no longer be checked.
-7. `plan.ts`: AGENTS.override.md replaces AGENTS.md only for Codex. Compare AGENTS.md with the files of other tools.
-8. `file-rules.ts`: a link whose title repeats the target is marked inside the title.
-
-Decided, not done yet: the number of tokens announced before a model check is too low. Use 529 for each request plus
-1.58 times the simple estimate, which is within 2% of what Claude counted in the benchmark.
 
 Working files of the maintainer are in the branch `private-notes`: the notes for the next session, the 25 findings on
 real files that a person still has to mark, and the stored answers of the models. Its README says how to restore them.

@@ -104,7 +104,7 @@ Small choices and the reason for each. Newest milestone last.
   and npm does not allow two workspaces with one name. It is built and tested from the root.
 - **One bundled CommonJS file.** It works in every editor based on VS Code, and the package needs no
   `node_modules`.
-- **Offline checks cover open files.** "Check All Instruction Files" covers the rest. Scanning a large
+- **Offline checks cover open files**, and later also files that have findings. "Check All Instruction Files" covers the rest. Scanning a large
   repository on every key press would be slow.
 - **The service, the model and the server address are settings of the machine.** A workspace cannot change
   them, and `semantic.provider` in a repository's configuration is ignored in the editor.
@@ -138,10 +138,14 @@ Four fresh reviewers looked at the code, the extension, the security and the doc
 - **A benchmark run with unanswered cases decides no defaults** and does not replace a complete run.
 - **The extension drops only what a check could have found.** A check of one file keeps the conflicts between tools that
   only a check of all files can see.
-- **A private key is found by what it is made of, not by its layout.** Between its first and last line, at least half of
-  the text has to be rows of random characters. Without a last line, it ends at the first line with ordinary words.
-- **The model gets files with any ending when the user named them**, but no hidden file that is not an instruction file,
-  and no file that a link shows under another name. A stranger's configuration could otherwise send `.env`.
+- **A private key is found by what it is made of, not by its layout.** Random rows change often between upper case, lower
+  case and digits, and paths and words do not. With its last line, everything up to there is replaced, unless most of it
+  is other text. Without, the key ends at the first line that holds only words.
+- **The tool matches the patterns of the configuration itself.** Limits alone were not enough: a regular expression made
+  from a short pattern could still take minutes. The built-in patterns still use picomatch.
+- **The model gets files with any ending when the user named them.** Files in hidden folders, hidden files, links to
+  another name and usual names for secrets, such as `credentials.json`, stay here, because a stranger's configuration
+  could name them. Instruction files and Markdown or text files are sent as before. The tool says what it did not send.
 - **`AGENTS.override.md` replaces `AGENTS.md` only for Codex.** Other tools do not know it, so their files are compared
   with `AGENTS.md`. The override itself is compared only with the files that Codex reads beside it.
 - **The announced number of tokens is fitted to what Claude counted in the benchmark**: 529 for each request and 1.58

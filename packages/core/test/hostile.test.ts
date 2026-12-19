@@ -112,6 +112,25 @@ describe("a small file cannot hang the tool", () => {
     await quick(() => lintTree({ [deep]: "x" }, config));
   });
 
+  test.each([
+    ["stars in many folders", "**/*a*a*a/**/*a*a*a/**/*a*a*a/**/*a*a*b", `${"a".repeat(20)}/`.repeat(8)],
+    ["empty quotes", `{a,[a]""+}""+b`, "a".repeat(60)],
+    ["a slash inside braces", "*a*a*a{/,a}*a*a*a{/,a}*a*a*a{/,a}*a*a*a{/,a}*a*a*ab", "a".repeat(60)],
+    ["a slash inside brackets", "*a*a*a[^/]*a*a*a[^/]*a*a*a[^/]*a*a*ab", "a".repeat(60)],
+    ["many lists", `${"{a,aa,aaa,aaaa,aaaaa,aaaaaa}".repeat(4)}*a*a*b`, "a".repeat(200)],
+  ])("a pattern with %s", async (_, glob, folder) => {
+    await quick(async () => {
+      try {
+        await lintTree(
+          { [`${folder}/CLAUDE.md`.replace("//", "/")]: "x" },
+          parseConfig(JSON.stringify({ ignore: [glob] })),
+        );
+      } catch (error) {
+        expect(String(error)).toMatch(/ignore\.0: (?:has too many|may not use)/);
+      }
+    });
+  });
+
   test("ordinary patterns still work", () => {
     const globs = [
       "**/*.md",

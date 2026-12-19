@@ -1,4 +1,4 @@
-import { CONFIG_FILE_NAME, type Config, ConfigError, instructionKind, lint } from "linejudge-core";
+import { CONFIG_FILE_NAME, type Config, ConfigError, type Diagnostic, instructionKind, lint } from "linejudge-core";
 import * as vscode from "vscode";
 import { Findings } from "./findings.js";
 import { type EditorHost, editorHost, pathIn, readConfig } from "./workspace.js";
@@ -54,13 +54,13 @@ export class OfflineCheck implements vscode.Disposable {
     this.running.set(key, controller);
     try {
       const config = await readConfig(folder);
-      this.findings.applyConfig(folder, config);
+      this.findings.applyRules(folder, config);
       this.onConfig(folder, config);
       const host = await editorHost(folder);
-      const { paths, outdated } = await this.toCheck(folder, scope, config, host);
+      const { paths, isOutdated } = await this.toCheck(folder, scope, config, host);
       if (controller.signal.aborted) return;
       if (scope === "open files" && paths.length === 0) {
-        this.findings.replace(folder, ({ file }) => outdated.has(file), []);
+        this.findings.replace(folder, isOutdated, []);
         return;
       }
       const result = await lint({ host, root: folder.uri.fsPath, config, paths, signal: controller.signal });
@@ -72,7 +72,7 @@ export class OfflineCheck implements vscode.Disposable {
       const checked = this.checkedFiles(folder, scope, [...result.files, ...unread]);
       this.findings.replace(
         folder,
-        ({ file }) => !changed.has(file) && (scope === "everything" || checked.has(file) || outdated.has(file)),
+        (found) => !changed.has(found.file) && (scope === "everything" || checked.has(found.file) || isOutdated(found)),
         result.diagnostics.filter(({ file }) => !changed.has(file)),
       );
       for (const { path, reason } of result.skipped) this.log.warn(`Not checked: ${path} (${reason})`);
@@ -96,23 +96,29 @@ export class OfflineCheck implements vscode.Disposable {
     scope: Scope,
     config: Config,
     host: EditorHost,
-  ): Promise<{ paths: string[]; outdated: Set<string> }> {
+  ): Promise<{ paths: string[]; isOutdated: (found: Diagnostic) => boolean }> {
     const outdated = new Set([CONFIG_FILE_NAME]);
-    if (scope === "everything") return { paths: [], outdated };
+    const outside = new Set<string>();
+    const isOutdated = ({ file, ruleId }: Diagnostic) =>
+      outdated.has(file) || (outside.has(file) && ruleId !== "outside-workspace");
+    if (scope === "everything") return { paths: [], isOutdated };
     const isChecked = async (path: string) =>
       instructionKind(path, config) !== undefined && (await host.place(path)) === "inside";
     const paths = new Set(await filter(openFiles(folder), isChecked));
     const imports = [...(this.imports.get(folder.uri.toString()) ?? [])];
     for (const file of this.findings.files(folder)) {
       const place = await host.place(file);
-      // That it leads out of the folder is the finding.
-      if (place === "outside") continue;
+      // That it leads out of the folder is a finding itself, also for a folder of instruction files.
+      if (place === "outside" && INSIDE.some((inside) => instructionKind(file + inside, config))) {
+        outside.add(file);
+        continue;
+      }
       const entries = imports.filter(([, imported]) => imported.includes(file)).map(([entry]) => entry);
       const origins = place === "inside" ? await filter([file, ...entries], isChecked) : [];
       if (origins.length === 0) outdated.add(file);
       for (const origin of origins) paths.add(origin);
     }
-    return { paths: [...paths].map((path) => `${folder.uri.fsPath}/${path}`), outdated };
+    return { paths: [...paths].map((path) => `${folder.uri.fsPath}/${path}`), isOutdated };
   }
 
   /** The files whose findings are known now: the checked ones, and those they import or imported until now. */
@@ -145,6 +151,8 @@ export class OfflineCheck implements vscode.Disposable {
     this.findings.dispose();
   }
 }
+
+const INSIDE = ["", "/a.md", "/a.mdc", "/a/SKILL.md"];
 
 const runKey = (folder: vscode.WorkspaceFolder, scope: Scope) => `${scope} ${folder.uri}`;
 

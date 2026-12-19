@@ -87,7 +87,9 @@ async function loadSets(
   { workspace, files, signal }: PlanOptions,
   replacement: (path: string) => string,
 ): Promise<LoadSet[]> {
-  const present = new Set(files.map((file) => file.path));
+  // Codex skips an empty file and reads the next one.
+  const hasText = await Promise.all(files.map(async ({ path }) => !isEmpty(await workspace.read(path))));
+  const present = new Set(files.filter((_, index) => hasText[index]).map((file) => file.path));
   const isReplaced = (path: string) => replacement(path) !== path && present.has(replacement(path));
   const loaded = files.filter(({ path, kind }) => kind.loadsTogether && !isReplaced(path));
   const groups = new Map<string, { tool: string; folder: string }>();
@@ -114,6 +116,8 @@ async function loadSets(
   }
   return sets;
 }
+
+const isEmpty = (source: SourceFile) => source.document.text.trim() === "";
 
 /** Devin Desktop prefers its new folder to the old one. */
 const inNewFolder = (path: string) => path.replace(/(^|\/)\.windsurf\/global_rules\.md$/, "$1.devin/global_rules.md");
@@ -142,7 +146,7 @@ async function selectFiles({ workspace, maxInputTokens }: PlanOptions, paths: re
   for (const path of paths) {
     // The offline check has already named the files that cannot be read.
     const source = await workspace.read(path).catch(() => null);
-    if (!source || source.document.text.trim() === "" || !mayBeSent(source)) continue;
+    if (!source || isEmpty(source) || !mayBeSent(source)) continue;
     const redacted = redact(source.document.text);
     const numberedText = numberLines(redacted.text);
     const size = estimateTokens(numberedText);

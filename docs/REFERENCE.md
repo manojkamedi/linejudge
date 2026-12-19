@@ -64,9 +64,12 @@ an error, so a typing mistake does not go unnoticed.
 | `semantic`          | For model checks: `provider`, `model`, `timeoutSeconds` for one request (60, at most 300), `maxInputTokens` for one request (100,000) and `temperature`, which is only sent when you set it and which Claude does not accept |
 | `customDiagnostics` | Your own rules, see below                                                                                                                                                                                                    |
 
-A pattern may use `*`, `**`, `?`, `[ab]` and `{a,b}`, but no parentheses, and no `+` right after `]` or `}`.
-In `customGlobs`, a hidden file such as `.env` is
-only found by a pattern that names it.
+A pattern may use `*`, `**`, `?`, `[ab]` and `{a,b}`, but no parentheses, and no `+` right after `]`
+or `}`. In `customGlobs`, a hidden file such as `.env` is only found by a pattern that names it.
+
+A model check never sends these files, and says so: hidden files and files in hidden folders, links to a file with
+another name, and names such as `credentials.json`, `id_rsa`, `*.pem` or `*.tfvars`. Instruction files from the table above
+and Markdown or text files are sent.
 
 ### Your own rules
 

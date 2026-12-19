@@ -145,17 +145,25 @@ export class Findings implements vscode.Disposable {
   }
 
   /** Drops what the configuration has switched off since. */
+  applyRules(folder: vscode.WorkspaceFolder, config: Config): void {
+    const custom = new Set(config.customDiagnostics.map(({ name }) => `custom/${name}`));
+    this.update((found) => {
+      const { ruleId } = found;
+      return config.rules[ruleId] === "off" || (ruleId.startsWith("custom/") && !custom.has(ruleId)) ? null : found;
+    }, folder);
+  }
+
+  /** The same, and drops the findings in files that the configuration has left out since. */
   applyConfig(folder: vscode.WorkspaceFolder, config: Config): void {
+    this.applyRules(folder, config);
     const everything = { ...config, include: undefined, ignore: [] };
     const before = this.configs.get(folder.uri.toString()) ?? everything;
     this.configs.set(folder.uri.toString(), config);
-    const custom = new Set(config.customDiagnostics.map(({ name }) => `custom/${name}`));
     this.update((found) => {
-      const { ruleId, file } = found;
-      const isOff = config.rules[ruleId] === "off" || (ruleId.startsWith("custom/") && !custom.has(ruleId));
+      const { file } = found;
       // A file that never had a kind was imported, or the user asked about it.
       const hadKind = instructionKind(file, everything) || instructionKind(file, before);
-      return isOff || (hadKind && !instructionKind(file, config)) ? null : found;
+      return hadKind && !instructionKind(file, config) ? null : found;
     }, folder);
   }
 

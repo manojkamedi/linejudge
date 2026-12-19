@@ -189,6 +189,42 @@ describe("offline findings", () => {
     await problems();
   });
 
+  test("go away when a link out of the folder takes the place of their file", async () => {
+    session.folders({ "repo/GEMINI.md": "Read @nothing.md.\n" });
+    session.start();
+    await session.run("checkWorkspace");
+    await problems("repo/GEMINI.md:1 broken-reference");
+    rmSync(join(session.base, "repo/GEMINI.md"));
+    session.write("shared/GEMINI.md", "x\n");
+    // Windows allows only links to folders without special rights.
+    symlinkSync(join(session.base, "shared"), join(session.base, "repo/GEMINI.md"), "junction");
+    user.onDisk("change", session.uri("repo/GEMINI.md"));
+    await problems();
+  });
+
+  test("in an ignored file stay as long as a checked file imports it", async () => {
+    session.folders({
+      "repo/CLAUDE.md": "@AGENTS.md\n",
+      "repo/AGENTS.md": "Read @nothing.md.\n",
+      "repo/linejudge.config.json": '{ "ignore": ["AGENTS.md"] }',
+    });
+    session.start();
+    await session.run("checkWorkspace");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await problems("repo/AGENTS.md:1 broken-reference");
+  });
+
+  test("about a link that leads out of the folder go away when the configuration ignores it", async () => {
+    session.folders({ "repo/.claude/note.txt": "" });
+    session.write("shared/style.md", "Use tabs.\n");
+    symlinkSync(join(session.base, "shared"), join(session.base, "repo/.claude/rules"), "junction");
+    session.start();
+    await session.run("checkWorkspace");
+    await problems("repo/.claude/rules:1 outside-workspace");
+    user.onDisk("create", session.write("repo/linejudge.config.json", '{ "ignore": [".claude/**"] }'));
+    await problems();
+  });
+
   test("about a link that leads out of the folder stay until a file replaces it", async () => {
     session.folders({ "repo/AGENTS.md": "Use npm.\n", "repo/.claude/note.txt": "" });
     session.write("shared/style.md", "Use tabs.\n");

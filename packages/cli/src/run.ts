@@ -92,6 +92,11 @@ export async function run(args: string[], io: Io): Promise<number> {
     });
     io.stdout(format(result, options.format, io.color));
     for (const { path, reason } of result.skipped) io.stderr(`${printable(`Not checked: ${path} (${reason})`)}\n`);
+    for (const path of result.semantic?.notSent ?? []) {
+      io.stderr(
+        `${printable(`Not sent to the model: ${path} (it is hidden, a link to another name, or may hold secrets)`)}\n`,
+      );
+    }
     if (result.semantic) io.stderr(semanticSummary(result.semantic));
     const threshold = SEVERITIES.indexOf(options.failOn);
     const failed = result.diagnostics.some(

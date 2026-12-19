@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { TextDocument } from "./document.js";
+import { expandBraces } from "./globs.js";
 import { KIND_IDS } from "./kinds.js";
 import { join, relativeInside, toPosix } from "./paths.js";
 import { PROVIDER_IDS } from "./providers/index.js";
@@ -9,20 +10,20 @@ import type { Host, Position } from "./types.js";
 export const CONFIG_FILE_NAME = "linejudge.config.json";
 
 /**
- * The configuration can belong to a stranger, and matching takes longer with every wildcard, up to hours.
- * No real pattern comes close to these limits.
+ * The configuration can belong to a stranger. No real pattern comes close to these limits.
  */
 const glob = z
   .string()
   .min(1)
   .refine((pattern) => !/[()]/.test(pattern), { error: "may not use parentheses" })
-  // There it means "one or more", and the ways to match multiply with every one.
+  // In a regular expression it means "one or more" there. In a pattern it would silently never match.
   .refine((pattern) => !/[\]}]\+/.test(pattern), { error: 'may not use "+" after "]" or "}"' })
   .refine(
     (pattern) =>
       pattern.length <= 200 &&
       pattern.split("**").length - 1 <= 4 &&
       pattern.split("{").length - 1 <= 4 &&
+      expandBraces(pattern) !== null &&
       pattern.split("/").every((part) => part === "**" || part.split("*").length - 1 <= 3),
     { error: "has too many wildcards" },
   );

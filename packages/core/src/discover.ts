@@ -1,5 +1,6 @@
 import type { Config } from "./config.js";
-import { builtInKind, type FileKind, globMatcher, kindById, PLAIN_KIND } from "./kinds.js";
+import { compileGlob } from "./globs.js";
+import { builtInKind, type FileKind, kindById, type Matcher, PLAIN_KIND } from "./kinds.js";
 import { join, relativeInside } from "./paths.js";
 import type { Host } from "./types.js";
 
@@ -36,10 +37,16 @@ export class PathError extends Error {
   override name = "PathError";
 }
 
+/** In these lists, wildcards also match hidden files and folders. */
+function anyOf(globs: readonly string[]): Matcher {
+  const matchers = globs.map((glob) => compileGlob(glob, true));
+  return (path) => matchers.some((matches) => matches(path));
+}
+
 function kindFinder(config: Config): (path: string) => FileKind | undefined {
   const custom = config.customGlobs.map((entry) => ({
     // A pattern such as "**/*" must not pick up .env. One that names a hidden file or folder still finds it.
-    matches: globMatcher([entry.glob], { dot: false }),
+    matches: compileGlob(entry.glob, false),
     kind: kindById(entry.kind) ?? PLAIN_KIND,
   }));
   return (path) => custom.find((entry) => entry.matches(path))?.kind ?? builtInKind(path);
@@ -48,13 +55,13 @@ function kindFinder(config: Config): (path: string) => FileKind | undefined {
 /** The kind of one workspace-relative path, or undefined when a scan would not check it. */
 export function instructionKind(path: string, config: Config): string | undefined {
   const parts = path.split("/");
-  const ignored = globMatcher(config.ignore);
+  const ignored = anyOf(config.ignore);
   const isSkipped = parts.some((_, index) => {
     const isFolder = index < parts.length - 1;
     const prefix = parts.slice(0, index + 1).join("/");
     return ignored(prefix) || (isFolder && (isSkippedFolder(prefix) || ignored(`${prefix}/`)));
   });
-  if (isSkipped || (config.include && !globMatcher(config.include)(path))) return undefined;
+  if (isSkipped || (config.include && !anyOf(config.include)(path))) return undefined;
   return kindFinder(config)(path)?.id;
 }
 
@@ -68,8 +75,8 @@ export async function discover(
   /** The root as the caller wrote it. It can differ from the real path, as /tmp does on macOS. */
   givenRoot = root,
 ): Promise<Discovery> {
-  const ignored = globMatcher(config.ignore);
-  const included = config.include ? globMatcher(config.include) : () => true;
+  const ignored = anyOf(config.ignore);
+  const included = config.include ? anyOf(config.include) : () => true;
   const kindOf = kindFinder(config);
 
   const files = new Map<string, FoundFile>();

@@ -331,6 +331,37 @@ describe("what is sent together", () => {
     expect(requests).toEqual([]);
   });
 
+  test("secrets in hidden folders and files that usually hold them are not sent, and that is said", async () => {
+    const customGlobs = [".aws/*", ".ssh/*", "**/*"].map((glob) => ({ glob, kind: "instructions" }));
+    const tree = {
+      ".aws/credentials": "a",
+      ".ssh/id_ed25519": "b",
+      "docs/credentials": { link: "/repo/.aws/credentials" },
+      "config/credentials.json": "c",
+      "terraform.tfvars": "d",
+      id_rsa: "e",
+      "prompts/a.yaml": "f",
+    };
+    const { requests, semantic } = await judge(tree, () => none, undefined, { config: { customGlobs } });
+    expect(requests.map(shown)).toEqual([["prompts/a.yaml"]]);
+    expect(semantic?.notSent).toEqual(
+      Object.keys(tree)
+        .filter((path) => path !== "prompts/a.yaml")
+        .sort(),
+    );
+  });
+
+  test("an empty file replaces nothing", async () => {
+    const drift: Rules = { "cross-tool-drift": "warning" };
+    const empty = { "AGENTS.md": "", "AGENTS.override.md": "b", "CLAUDE.md": "c" };
+    expect((await judge(empty, () => none, drift)).requests.map(shown)).toEqual([["AGENTS.override.md", "CLAUDE.md"]]);
+    const emptyOverride = { "AGENTS.md": "a", "AGENTS.override.md": "", "AGENTS.local.md": "c" };
+    const conflicts: Rules = { "cross-file-conflict": "warning" };
+    expect((await judge(emptyOverride, () => none, conflicts)).requests.map(shown)).toEqual([
+      ["AGENTS.local.md", "AGENTS.md"],
+    ]);
+  });
+
   test("a file that is only reached through a link is checked, and a second name for a checked file is not", async () => {
     const tree = {
       "agents/rules/a.md": "Write clean code",

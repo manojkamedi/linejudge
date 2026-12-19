@@ -29,7 +29,10 @@ export interface LintResult {
   /** Paths that could not be read, with the reason. */
   skipped: SkippedPath[];
   /** Present when the model check ran. */
-  semantic?: SemanticSummary;
+  semantic?: SemanticSummary & {
+    /** Files that were checked offline only, because they may hold secrets. */
+    notSent: string[];
+  };
 }
 
 const START = { line: 0, character: 0, endLine: 0, endCharacter: 0 };
@@ -102,10 +105,12 @@ export async function lint(options: LintOptions): Promise<LintResult> {
     skipped: [...unread.values()],
   };
   if (options.semantic) {
-    const readable = found.files.filter((file) => !unread.has(file.path) && mayBeSent(file));
-    const model = await evaluate(workspace, withoutSecondNames(readable), config, options.semantic, signal);
+    const readable = found.files.filter((file) => !unread.has(file.path));
+    const sendable = withoutSecondNames(readable.filter(mayBeSent));
+    const model = await evaluate(workspace, sendable, config, options.semantic, signal);
     findings.push(...model.findings);
-    result.semantic = model.summary;
+    const notSent = readable.filter((file) => !mayBeSent(file)).map(({ path }) => path);
+    result.semantic = { ...model.summary, notSent };
   }
   result.diagnostics = finish(findings, config, realPaths);
   return result;

@@ -278,23 +278,24 @@ export function kindById(id: string): FileKind | undefined {
 
 export type Matcher = (path: string) => boolean;
 
-/** With `dot`, wildcards also match hidden files and folders. */
-export function globMatcher(patterns: readonly string[], { dot = true } = {}): Matcher {
-  return patterns.length === 0 ? () => false : picomatch([...patterns], { dot });
-}
-
 const TEXT_FILE = /\.(?:md|mdx|mdc|markdown|txt)$/i;
 
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
+/** Files that usually hold keys and passwords. */
+const SECRET_NAME =
+  /^(?:id_(?:rsa|dsa|ecdsa|ed25519)|(?:credentials?|secrets?)(?:\..*)?)$|\.(?:pem|key|p12|pfx|jks|keystore|kdbx|tfvars|tfstate)$/i;
+
 /**
  * A file that the user named may have any ending. But a link with a harmless name can lead to a file such as .env, and
- * a pattern in a stranger's configuration can name one. So links to another name and hidden files are not sent.
+ * a pattern in a stranger's configuration can name one. So some stay here: links to another name, everything hidden,
+ * and files that usually hold secrets.
  */
 export function mayBeSent({ path, realPath }: { path: string; realPath: string }): boolean {
   const name = baseName(realPath);
   if (TEXT_FILE.test(name) || builtInKind(realPath) !== undefined) return true;
-  return name === baseName(path) && !name.startsWith(".");
+  const isHidden = realPath.split("/").some((part) => part.startsWith("."));
+  return name === baseName(path) && !isHidden && !SECRET_NAME.test(name);
 }
 
 /** The import rules for one file, or undefined when its tool expands none in it. */
@@ -303,7 +304,10 @@ export function importSyntax({ imports }: FileKind, path: string): ImportSyntax 
   return isRead ? imports : undefined;
 }
 
-const KIND_MATCHERS = FILE_KINDS.map((kind) => ({ kind, matches: globMatcher(kind.patterns) }));
+const KIND_MATCHERS = FILE_KINDS.map((kind) => ({
+  kind,
+  matches: picomatch([...kind.patterns], { dot: true }) as Matcher,
+}));
 
 export function builtInKind(path: string): FileKind | undefined {
   return KIND_MATCHERS.find((entry) => entry.matches(path))?.kind;
