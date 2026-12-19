@@ -1,6 +1,15 @@
-import { CONFIG_FILE_NAME, type Diagnostic, type Range, RULE_IDS, ruleDocsUrl } from "linejudge-core";
+import {
+  CONFIG_FILE_NAME,
+  type Config,
+  type Diagnostic,
+  instructionKind,
+  type Range,
+  type RelatedLocation,
+  RULE_IDS,
+  ruleDocsUrl,
+} from "linejudge-core";
 import * as vscode from "vscode";
-import { moveRange } from "./ranges.js";
+import { moveRange, textAt } from "./ranges.js";
 import { shorten, turnOffRule } from "./text.js";
 
 const SEVERITIES = {
@@ -15,30 +24,63 @@ function toEditorRange({ line, character, endLine, endCharacter }: Range): vscod
   return new vscode.Range(line, character, endLine, endCharacter);
 }
 
+/** A finding, with what its two places say where nobody else would notice a change. */
+export interface Finding extends Diagnostic {
+  marked?: string;
+  otherMarked?: string;
+}
+
+interface Entry {
+  uri: vscode.Uri;
+  folder: vscode.WorkspaceFolder;
+  found: Finding[];
+}
+
 /** Findings in the Problems panel, with what is needed to fix them. */
 export class Findings implements vscode.Disposable {
   private readonly collection: vscode.DiagnosticCollection;
-  private readonly byFile = new Map<string, { uri: vscode.Uri; found: Diagnostic[] }>();
+  private readonly byFile = new Map<string, Entry>();
 
   constructor(name: string) {
     this.collection = vscode.languages.createDiagnosticCollection(name);
   }
 
-  /** Replaces the findings of these files. Files without findings are cleared. */
-  set(folder: vscode.WorkspaceFolder, files: Iterable<string>, diagnostics: readonly Diagnostic[]): void {
-    for (const file of new Set([...files, ...diagnostics.map((found) => found.file)])) {
+  /** Puts these findings in the place of the outdated ones of the same folder. */
+  replace(
+    folder: vscode.WorkspaceFolder,
+    isOutdated: (found: Diagnostic) => boolean,
+    diagnostics: readonly Finding[],
+  ): void {
+    this.update((found) => (isOutdated(found) ? null : found), folder);
+    for (const file of new Set(diagnostics.map((found) => found.file))) {
       const uri = vscode.Uri.joinPath(folder.uri, file);
-      const found = diagnostics.filter((diagnostic) => diagnostic.file === file);
-      this.byFile.set(uri.toString(), { uri, found });
-      this.show(uri, folder);
+      const before = this.byFile.get(uri.toString());
+      const kept = before?.folder.uri.toString() === folder.uri.toString() ? before.found : [];
+      this.show({ uri, folder, found: [...kept, ...diagnostics.filter((found) => found.file === file)] });
     }
   }
 
-  private show(uri: vscode.Uri, folder: vscode.WorkspaceFolder): void {
-    const entries = this.byFile.get(uri.toString())?.found ?? [];
+  /** Changes each finding, or drops it for null. */
+  private update(change: (found: Finding, entry: Entry) => Finding | null, only?: vscode.WorkspaceFolder): void {
+    for (const entry of [...this.byFile.values()]) {
+      if (only && entry.folder.uri.toString() !== only.uri.toString()) continue;
+      const found = entry.found.flatMap((finding) => change(finding, entry) ?? []);
+      const isSame = found.length === entry.found.length && found.every((finding, i) => finding === entry.found[i]);
+      if (!isSame) this.show({ ...entry, found });
+    }
+  }
+
+  private show(entry: Entry): void {
+    const { uri, folder, found: findings } = entry;
+    if (findings.length === 0) {
+      this.byFile.delete(uri.toString());
+      this.collection.delete(uri);
+      return;
+    }
+    this.byFile.set(uri.toString(), entry);
     this.collection.set(
       uri,
-      entries.map((found) => {
+      findings.map((found) => {
         const diagnostic = new vscode.Diagnostic(toEditorRange(found.range), found.message, SEVERITIES[found.severity]);
         diagnostic.source = SOURCE;
         // The user's own rules have no page to open.
@@ -55,30 +97,80 @@ export class Findings implements vscode.Disposable {
     );
   }
 
-  /** Keeps findings at their text while the document changes, and drops those whose text changed. */
+  /** Keeps both places of a finding at their text while a document changes, and drops it when one of them changed. */
   follow({ document, contentChanges }: vscode.TextDocumentChangeEvent): void {
-    const entry = this.byFile.get(document.uri.toString());
-    const folder = vscode.workspace.getWorkspaceFolder(document.uri);
-    if (!entry || entry.found.length === 0 || !folder) return;
-    for (const { range, text } of contentChanges) {
-      const { start, end } = range;
-      const changed = { line: start.line, character: start.character, endLine: end.line, endCharacter: end.character };
-      entry.found = entry.found.flatMap((found) => {
-        const moved = moveRange(found.range, { range: changed, text });
-        return moved ? [{ ...found, range: moved }] : [];
-      });
-    }
-    this.show(document.uri, folder);
+    const edits = contentChanges.map(({ range: { start, end }, text }) => ({
+      range: { line: start.line, character: start.character, endLine: end.line, endCharacter: end.character },
+      text,
+    }));
+    const move = (range: Range) => edits.reduce<Range | null>((at, edit) => at && moveRange(at, edit), range);
+    this.updatePlaces(document.uri, {
+      own(found) {
+        const range = move(found.range);
+        return range === found.range ? found : range && { ...found, range };
+      },
+      other(found, related) {
+        const range = move(related.range);
+        return range === related.range ? found : range && withOtherPlace(found, related, range);
+      },
+    });
   }
 
-  clear(uri: vscode.Uri): void {
-    this.byFile.delete(uri.toString());
-    this.collection.delete(uri);
+  /** Drops the findings whose text is not there any more. For files that were changed while they were not open. */
+  verify(uri: vscode.Uri, text: string): void {
+    const isThere = (range: Range, marked: string | undefined) =>
+      marked === undefined || textAt(text, range) === marked;
+    this.updatePlaces(uri, {
+      own: (found) => (isThere(found.range, found.marked) ? found : null),
+      other: (found, related) => (isThere(related.range, found.otherMarked) ? found : null),
+    });
   }
 
-  clearAll(): void {
-    this.byFile.clear();
-    this.collection.clear();
+  /** Changes the findings in a file, and those elsewhere whose other side is in it. */
+  private updatePlaces(
+    uri: vscode.Uri,
+    change: {
+      own: (found: Finding) => Finding | null;
+      other: (found: Finding, related: RelatedLocation) => Finding | null;
+    },
+  ): void {
+    const name = uri.toString();
+    this.update((found, entry) => {
+      const result = entry.uri.toString() === name ? change.own(found) : found;
+      const related = result?.related;
+      return result && related && uriOf(entry, related.file) === name ? change.other(result, related) : result;
+    });
+  }
+
+  /** Drops what the configuration has switched off since. */
+  applyConfig(folder: vscode.WorkspaceFolder, config: Config): void {
+    const everything = { ...config, include: undefined, ignore: [] };
+    const custom = new Set(config.customDiagnostics.map(({ name }) => `custom/${name}`));
+    this.update((found) => {
+      const { ruleId, file } = found;
+      const isOff = config.rules[ruleId] === "off" || (ruleId.startsWith("custom/") && !custom.has(ruleId));
+      const isIgnored = instructionKind(file, everything) && !instructionKind(file, config);
+      return isOff || isIgnored ? null : found;
+    }, folder);
+  }
+
+  /** Forgets a file, or everything in a folder, that is gone. */
+  remove(uri: vscode.Uri): void {
+    const isGone = (other: string) => `${other}/`.startsWith(`${uri}/`);
+    this.update((found, entry) => {
+      const isOtherGone = found.related && isGone(uriOf(entry, found.related.file));
+      return isGone(entry.uri.toString()) || isOtherGone ? null : found;
+    });
+  }
+
+  /** Whether a finding has one of its places in this file. */
+  mentions(uri: vscode.Uri): boolean {
+    const name = uri.toString();
+    return [...this.byFile.values()].some(
+      (entry) =>
+        entry.uri.toString() === name ||
+        entry.found.some(({ related }) => related && uriOf(entry, related.file) === name),
+    );
   }
 
   at(uri: vscode.Uri, range: vscode.Range): Diagnostic[] {
@@ -89,6 +181,17 @@ export class Findings implements vscode.Disposable {
   dispose(): void {
     this.collection.dispose();
   }
+}
+
+const uriOf = ({ folder }: Entry, file: string) => vscode.Uri.joinPath(folder.uri, file).toString();
+
+/** The message ends with the line of the other side, so it has to move along. */
+function withOtherPlace(found: Finding, related: RelatedLocation, range: Range): Finding {
+  const old = `${related.file}:${related.range.line + 1}.`;
+  const message = found.message.endsWith(old)
+    ? `${found.message.slice(0, -old.length)}${related.file}:${range.line + 1}.`
+    : found.message;
+  return { ...found, message, related: { ...related, range } };
 }
 
 /** Applies a suggested rewrite, or turns a rule off. */

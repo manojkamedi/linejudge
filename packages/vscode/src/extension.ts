@@ -1,4 +1,3 @@
-import { CONFIG_FILE_NAME } from "linejudge-core";
 import * as vscode from "vscode";
 import { QuickFixes } from "./findings.js";
 import { ModelCheck } from "./model-check.js";
@@ -6,27 +5,44 @@ import { OfflineCheck } from "./offline-check.js";
 
 export function activate(context: vscode.ExtensionContext): void {
   const log = vscode.window.createOutputChannel("Linejudge", { log: true });
-  const offline = new OfflineCheck(log);
   const model = new ModelCheck(context, log);
+  const offline = new OfflineCheck(log, (folder, config) => model.findings.applyConfig(folder, config));
   const folderOf = (uri: vscode.Uri) => vscode.workspace.getWorkspaceFolder(uri);
 
   const command = (name: string, run: () => unknown) => vscode.commands.registerCommand(`linejudge.${name}`, run);
-  const configWatcher = vscode.workspace.createFileSystemWatcher(`**/${CONFIG_FILE_NAME}`);
-  const configChanged = (uri: vscode.Uri) => offline.schedule(folderOf(uri));
+
+  // Agents, Git and other programs change files too, and a link can lead to any file.
+  const watcher = vscode.workspace.createFileSystemWatcher("**/*");
+  const onDisk = (act: (uri: vscode.Uri) => void) => (uri: vscode.Uri) => {
+    if (!/\/(?:node_modules|\.git)\//.test(`${uri.path}/`)) act(uri);
+  };
+  const isGone = (uri: vscode.Uri) => {
+    offline.findings.remove(uri);
+    model.findings.remove(uri);
+    offline.scheduleOnce(folderOf(uri));
+  };
 
   context.subscriptions.push(
     log,
     offline,
     model,
-    configWatcher,
-    configWatcher.onDidChange(configChanged),
-    configWatcher.onDidCreate(configChanged),
-    configWatcher.onDidDelete(configChanged),
-    vscode.workspace.onDidOpenTextDocument(({ uri }) => offline.schedule(folderOf(uri))),
+    watcher,
+    watcher.onDidCreate(onDisk((uri) => offline.scheduleOnce(folderOf(uri)))),
+    watcher.onDidChange(
+      onDisk((uri) => {
+        if (/\.(?:md|mdx|mdc|markdown|txt|json)$|rules$/i.test(uri.path)) offline.scheduleOnce(folderOf(uri));
+        void model.fileChanged(uri);
+      }),
+    ),
+    watcher.onDidDelete(onDisk(isGone)),
+    vscode.workspace.onDidOpenTextDocument((document) => {
+      if (model.findings.mentions(document.uri)) model.findings.verify(document.uri, document.getText());
+      offline.schedule(folderOf(document.uri));
+    }),
     vscode.workspace.onDidChangeTextDocument((event) => {
       if (event.contentChanges.length === 0 || event.document.uri.scheme !== "file") return;
       offline.schedule(folderOf(event.document.uri));
-      model.cancel();
+      model.documentChanged(event.document);
       model.findings.follow(event);
     }),
     vscode.workspace.onDidSaveTextDocument((document) => {
@@ -34,10 +50,10 @@ export function activate(context: vscode.ExtensionContext): void {
       if (isOn) void model.checkFile(document, "save");
     }),
     vscode.workspace.onDidDeleteFiles(({ files }) => {
-      for (const uri of files) {
-        offline.findings.clear(uri);
-        model.findings.clear(uri);
-      }
+      for (const uri of files) isGone(uri);
+    }),
+    vscode.workspace.onDidRenameFiles(({ files }) => {
+      for (const { oldUri } of files) isGone(oldUri);
     }),
     vscode.languages.registerCodeActionsProvider(
       { scheme: "file" },

@@ -16,9 +16,10 @@ import {
 } from "linejudge-core";
 import * as vscode from "vscode";
 import { chooseEditorModel, editorProvider } from "./editor-model.js";
-import { Findings } from "./findings.js";
-import { shortList } from "./text.js";
-import { documentVersions, editorHost, pathIn, readConfig } from "./workspace.js";
+import { type Finding, Findings } from "./findings.js";
+import { textAt } from "./ranges.js";
+import { shortList, withoutLinks } from "./text.js";
+import { editorHost, pathIn, readConfig, readDisk } from "./workspace.js";
 
 const CONSENT = "linejudge.confirmedHosts";
 const keyName = (provider: ProviderId) => `linejudge.apiKey.${provider}`;
@@ -26,10 +27,29 @@ const settings = () => vscode.workspace.getConfiguration("linejudge");
 
 type Trigger = "command" | "save";
 
+interface Run {
+  readonly controller: AbortController;
+  readonly folder: vscode.WorkspaceFolder;
+  /** Null for a check of all files. */
+  readonly path: string | null;
+  readonly trigger: Trigger;
+  /** The files whose text is on its way to the model. */
+  sent: readonly string[];
+}
+
+interface Outcome {
+  files: number;
+  findings: number;
+  /** Files that say something else than what the model saw. */
+  changed: string[];
+  /** False when the rules had nothing to ask about. */
+  hasAsked: boolean;
+}
+
 /** Asks a language model, after the user has seen what goes where. */
 export class ModelCheck implements vscode.Disposable {
   readonly findings = new Findings("linejudge-model");
-  private running: AbortController | undefined;
+  private readonly running = new Map<string, Run>();
   private hasOfferedSetup = false;
 
   constructor(
@@ -41,35 +61,55 @@ export class ModelCheck implements vscode.Disposable {
     const folder = document && vscode.workspace.getWorkspaceFolder(document.uri);
     const path = document && folder && pathIn(folder, document.uri);
     if (!folder || !path) {
-      if (trigger === "command") void vscode.window.showInformationMessage("Open an instruction file first.");
+      const isElsewhere = document?.uri.scheme === "file";
+      const reason = isElsewhere
+        ? "This file is not in an open folder. Open its folder first."
+        : "Open an instruction file first.";
+      if (trigger === "command") void vscode.window.showInformationMessage(reason);
       return;
     }
-    await this.run(folder, path, trigger);
+    const outcome = await this.run(folder, path, trigger);
+    if (outcome && trigger === "command") this.report([outcome]);
   }
 
   async checkWorkspace(): Promise<void> {
-    for (const folder of vscode.workspace.workspaceFolders ?? []) await this.run(folder, null, "command");
+    const outcomes: Outcome[] = [];
+    for (const folder of vscode.workspace.workspaceFolders ?? []) {
+      const outcome = await this.run(folder, null, "command");
+      if (outcome) outcomes.push(outcome);
+    }
+    if (outcomes.length > 0) this.report(outcomes);
   }
 
-  private async run(folder: vscode.WorkspaceFolder, path: string | null, trigger: Trigger): Promise<void> {
-    if (!vscode.workspace.isTrusted || folder.uri.scheme !== "file") return;
-    this.running?.abort();
+  /** Returns nothing when the check ended early. The user has then been told why, unless they ended it themselves. */
+  private async run(
+    folder: vscode.WorkspaceFolder,
+    path: string | null,
+    trigger: Trigger,
+  ): Promise<Outcome | undefined> {
+    if (!vscode.workspace.isTrusted || folder.uri.scheme !== "file") return undefined;
+    // Only a check of the same thing is replaced. Others go on.
+    const key = JSON.stringify([folder.uri.toString(), path]);
+    const before = this.running.get(key);
+    if (trigger === "save" && before && !before.controller.signal.aborted) return undefined;
+    before?.controller.abort();
     const controller = new AbortController();
-    this.running = controller;
+    const run: Run = { controller, folder, path, trigger, sent: [] };
+    this.running.set(key, run);
     let endProgress = () => {};
     const ended = new Promise<void>((resolve) => {
       endProgress = resolve;
     });
     try {
       const config = await readConfig(folder);
-      if (trigger === "save" && path && !instructionKind(path, config)) return;
-      const provider = await this.provider(trigger);
-      if (!provider) return;
+      if (trigger === "save" && path && !instructionKind(path, config)) return undefined;
+      const provider = await this.provider(config, trigger);
+      if (!provider) return undefined;
       const chosen = await this.withRules(config, provider, trigger);
-      if (!chosen) return;
-      const isCurrent = documentVersions();
+      if (!chosen) return undefined;
+      const host = await editorHost(folder);
       const result = await lint({
-        host: await editorHost(folder),
+        host,
         root: folder.uri.fsPath,
         config: chosen,
         paths: path ? [`${folder.uri.fsPath}/${path}`] : [],
@@ -81,34 +121,65 @@ export class ModelCheck implements vscode.Disposable {
             const isAllowed = await this.confirm(plan, path === null, trigger);
             // Not earlier, because "asking" next to the question would look as if the text were already sent.
             if (isAllowed) this.showProgress(provider.host, trigger, controller, ended);
+            run.sent = plan.files;
             return isAllowed;
           },
         },
       });
-      // Text that has changed since is no longer what the model saw.
-      if (controller.signal.aborted || !isCurrent()) return;
-      if (result.semantic?.declined) return;
+      if (result.semantic?.declined) return undefined;
+      const changed = await host.changed();
+      if (controller.signal.aborted) return undefined;
+      for (const skipped of result.skipped) this.log.warn(`Not checked: ${skipped.path} (${skipped.reason})`);
+
       const isFromModel = ({ ruleId, verified }: Diagnostic) => verified !== undefined || ruleId === "partly-evaluated";
-      const found = result.diagnostics.filter(isFromModel);
-      if (path === null) this.findings.clearAll();
-      this.findings.set(
+      // Text that has changed since is no longer what the model saw.
+      const isCurrent = ({ file, related }: Diagnostic) =>
+        !changed.has(file) && !(related && changed.has(related.file));
+      const found = result.diagnostics.filter((finding) => isFromModel(finding) && isCurrent(finding));
+      const checked = new Set(result.files.map((file) => file.path));
+      this.findings.replace(
         folder,
-        result.files.map((file) => file.path),
-        found,
+        (old) => isCurrent(old) && (path === null || couldFind(old, checked, host.seen)),
+        found.map((finding) => withText(finding, host.seen)),
       );
-      if (trigger === "command") this.report(found.length, result.files.length);
+      const { requests = 0, cached = 0 } = result.semantic ?? {};
+      return {
+        files: result.files.length,
+        findings: found.length,
+        changed: [...changed].filter((file) => checked.has(file) || run.sent.includes(file)).sort(),
+        hasAsked: requests + cached > 0,
+      };
     } catch (error) {
       if (!controller.signal.aborted) this.explain(error, trigger);
+      return undefined;
     } finally {
       endProgress();
-      if (this.running === controller) this.running = undefined;
+      if (this.running.get(key) === run) this.running.delete(key);
     }
+  }
+
+  /** Stops a check of one file when its text, or that of a file it was sent with, is edited. */
+  documentChanged({ uri }: vscode.TextDocument): void {
+    for (const { controller, folder, path, trigger, sent } of this.running.values()) {
+      const file = pathIn(folder, uri);
+      // A check of all files goes on, because the others are still the same.
+      if (path === null || !file || !sent.includes(file) || controller.signal.aborted) continue;
+      controller.abort();
+      if (trigger === "command") this.tell(`stopped, because ${file} changed. Run the check again.`);
+    }
+  }
+
+  /** Another program changed a file. An open one is followed edit by edit, so only the others are read. */
+  async fileChanged(uri: vscode.Uri): Promise<void> {
+    const name = uri.toString();
+    if (vscode.workspace.textDocuments.some((document) => document.uri.toString() === name)) return;
+    if (this.findings.mentions(uri)) this.findings.verify(uri, (await readDisk(uri)) ?? "");
   }
 
   private showProgress(host: string, trigger: Trigger, controller: AbortController, ended: Promise<void>): void {
     const options = {
       location: trigger === "save" ? vscode.ProgressLocation.Window : vscode.ProgressLocation.Notification,
-      title: `Linejudge: asking ${host}`,
+      title: `Linejudge: asking ${withoutLinks(host)}`,
       cancellable: true,
     };
     void vscode.window.withProgress(options, (_, token) => {
@@ -117,9 +188,20 @@ export class ModelCheck implements vscode.Disposable {
     });
   }
 
-  private report(findings: number, files: number): void {
-    const checked = `${files} ${files === 1 ? "file" : "files"} checked`;
-    const text = findings === 0 ? `${checked}, nothing found.` : `${checked}, ${findings} to look at in Problems.`;
+  private report(outcomes: readonly Outcome[]): void {
+    if (!outcomes.some(({ hasAsked }) => hasAsked)) {
+      this.tell("nothing was sent, because the chosen rules find nothing to compare in this file alone.");
+      return;
+    }
+    const sum = (count: (outcome: Outcome) => number) => outcomes.reduce((total, outcome) => total + count(outcome), 0);
+    const [files, findings] = [sum((outcome) => outcome.files), sum((outcome) => outcome.findings)];
+    const changed = outcomes.flatMap((outcome) => outcome.changed);
+    const result = findings === 0 ? "nothing found." : `${findings} to look at in Problems.`;
+    const again = ` ${shortList(changed)} changed meanwhile, so check ${changed.length === 1 ? "it" : "them"} again.`;
+    this.tell(`${files} ${files === 1 ? "file" : "files"} checked, ${result}${changed.length > 0 ? again : ""}`);
+  }
+
+  private tell(text: string): void {
     vscode.window.setStatusBarMessage(`Linejudge: ${text}`, 8000);
   }
 
@@ -127,8 +209,9 @@ export class ModelCheck implements vscode.Disposable {
     const message = error instanceof Error ? error.message : String(error);
     this.log.error(message);
     const isExpected = error instanceof ProviderError || error instanceof ConfigError;
-    if (trigger === "save") vscode.window.setStatusBarMessage("Linejudge: the model check failed. See the log.", 8000);
-    else void vscode.window.showErrorMessage(isExpected ? message : `Linejudge stopped unexpectedly: ${message}`);
+    const text = isExpected ? message : `Linejudge stopped unexpectedly: ${message}`;
+    if (trigger === "save") this.tell("the model check failed. See the log.");
+    else void vscode.window.showErrorMessage(withoutLinks(text));
   }
 
   /** Shows the files and the destination. One yes per destination is enough for single files. */
@@ -143,21 +226,23 @@ export class ModelCheck implements vscode.Disposable {
       `${shortList(plan.files, 10)}\n\n${plan.requests} ${plan.requests === 1 ? "request" : "requests"}, ` +
       `about ${tokens} tokens of text. Detected credentials are replaced first.`;
     const send = "Send";
-    const options = { modal: true, detail };
-    const answer = await vscode.window.showInformationMessage(`Send ${count} to ${plan.host}?`, options, send);
+    const options = { modal: true, detail: withoutLinks(detail) };
+    const question = withoutLinks(`Send ${count} to ${plan.host}?`);
+    const answer = await vscode.window.showInformationMessage(question, options, send);
     if (answer !== send) return false;
     if (!isKnown) await this.context.workspaceState.update(CONSENT, [...confirmed, plan.host]);
     return true;
   }
 
-  private async provider(trigger: Trigger): Promise<EvaluationProvider | undefined> {
+  private async provider({ semantic }: Config, trigger: Trigger): Promise<EvaluationProvider | undefined> {
     const id = settings().get<ProviderId | "editor">("provider", "editor");
     const model = settings().get<string>("model", "").trim();
     if (id === "editor") {
       // Choosing a model may open a dialog, which must not happen because of a save.
       if (trigger === "save" && !model) return undefined;
-      const chosen = await chooseEditorModel(model);
+      const chosen = await chooseEditorModel(model, trigger === "command");
       if (chosen) return editorProvider(chosen);
+      if (trigger === "save") return undefined;
       this.offerSetup("Your editor offers no language model. You can use another service with your own API key.");
       return undefined;
     }
@@ -167,14 +252,20 @@ export class ModelCheck implements vscode.Disposable {
       return undefined;
     }
     if (!model) throw new ProviderError('Enter a model name in the setting "linejudge.model".');
-    const baseUrl = id === "custom" ? settings().get<string>("serverAddress", "") : undefined;
-    return createProvider({ provider: id, model, apiKey, baseUrl });
+    const baseUrl = id === "custom" ? settings().get<string>("serverAddress", "").trim() : undefined;
+    if (baseUrl === "") {
+      throw new ProviderError('Enter the address of your server in the setting "linejudge.serverAddress".');
+    }
+    // A workspace decides how to ask, but never who is asked.
+    const { timeoutSeconds, temperature } = semantic;
+    const timeoutMs = timeoutSeconds && timeoutSeconds * 1000;
+    return createProvider({ provider: id, model, apiKey, baseUrl, temperature, timeoutMs });
   }
 
   /** Offers the setup once per session, then only a line in the status bar. */
   private offerSetup(reason: string): void {
     if (this.hasOfferedSetup) {
-      vscode.window.setStatusBarMessage(`Linejudge: ${reason}`, 8000);
+      this.tell(reason);
       return;
     }
     this.hasOfferedSetup = true;
@@ -187,11 +278,13 @@ export class ModelCheck implements vscode.Disposable {
 
   /** Adds the rules from the settings. Asks for them when none is switched on. */
   private async withRules(config: Config, provider: EvaluationProvider, trigger: Trigger): Promise<Config | undefined> {
-    const combine = (ids: readonly string[]): Config => ({
-      ...config,
-      rules: { ...Object.fromEntries(ids.map((id) => [id, "warning" as const])), ...config.rules },
-    });
-    const combined = combine(settings().get<string[]>("modelRules", []));
+    // Once the user has chosen, a rule that is not ticked stays off, even if it would be on by default.
+    const combine = (ids: readonly string[]): Config => {
+      const rules = SEMANTIC_RULES.map(({ id }) => [id, ids.includes(id) ? "warning" : "off"] as const);
+      return { ...config, rules: { ...Object.fromEntries(rules), ...config.rules } };
+    };
+    const ticked = settings().get<string[]>("modelRules", []);
+    const combined = ticked.length > 0 ? combine(ticked) : config;
     if (enabledSemanticRules(combined, provider).length > 0) return combined;
     if (trigger === "save") return undefined;
     const chosen = await this.chooseRules();
@@ -246,13 +339,33 @@ export class ModelCheck implements vscode.Disposable {
     return (await vscode.window.showQuickPick(withKey, { title: `Linejudge: ${title}` }))?.id;
   }
 
-  /** Cancels a running check, because its text is about to be out of date. */
-  cancel(): void {
-    this.running?.abort();
-  }
-
   dispose(): void {
-    this.cancel();
+    for (const { controller } of this.running.values()) controller.abort();
     this.findings.dispose();
   }
+}
+
+/** Whether a check of these files could have reported this finding, so that its silence means something. */
+function couldFind(
+  { ruleId, file, related }: Diagnostic,
+  checked: ReadonlySet<string>,
+  seen: ReadonlyMap<string, string>,
+): boolean {
+  const scope = SEMANTIC_RULES.find((rule) => rule.id === ruleId)?.scope ?? "file";
+  if (scope === "workspace") return false;
+  const files = scope === "file" ? checked : seen;
+  return files.has(file) && (!related || files.has(related.file));
+}
+
+/** Remembers the marked text, to notice later when another program changed it. */
+function withText(found: Diagnostic, seen: ReadonlyMap<string, string>): Finding {
+  // An unverified finding marks the top of the file and no text.
+  if (!found.verified) return found;
+  const own = seen.get(found.file);
+  const other = found.related && seen.get(found.related.file);
+  return {
+    ...found,
+    ...(own !== undefined && { marked: textAt(own, found.range) }),
+    ...(found.related && other !== undefined && { otherMarked: textAt(other, found.related.range) }),
+  };
 }

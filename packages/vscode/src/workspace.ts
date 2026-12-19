@@ -1,5 +1,5 @@
 import { relative } from "node:path";
-import { CONFIG_FILE_NAME, type Config, createNodeHost, DEFAULT_CONFIG, type Host, parseConfig } from "linejudge-core";
+import { CONFIG_FILE_NAME, type Config, createNodeHost, type Host, loadConfig, parseConfig } from "linejudge-core";
 import * as vscode from "vscode";
 
 const disk = createNodeHost();
@@ -11,40 +11,69 @@ export function pathIn(folder: vscode.WorkspaceFolder, uri: vscode.Uri): string 
   return path === "" || path.startsWith("../") || /^[A-Za-z]:/.test(path) ? null : path;
 }
 
-/** Reads from disk, but sees unsaved changes in open editors. */
-export async function editorHost(folder: vscode.WorkspaceFolder): Promise<Host> {
+export interface EditorHost extends Host {
+  /** The texts read so far, by their path in the folder. */
+  readonly seen: ReadonlyMap<string, string>;
+  /** Those among them that say something else by now, in the editor or on disk. */
+  changed(): Promise<Set<string>>;
+  /** False for a path that is gone, or that a link leads out of the folder. */
+  canCheck(path: string): Promise<boolean>;
+}
+
+/** Reads what the editor shows, and the disk for everything that is not open. */
+export async function editorHost(folder: vscode.WorkspaceFolder): Promise<EditorHost> {
   const root = (await disk.realPath(folder.uri.fsPath.replaceAll("\\", "/"))) ?? folder.uri.fsPath;
+  const prefix = root.endsWith("/") ? root : `${root}/`;
   const fold = (path: string) => (disk.caseSensitive ? path : path.toLowerCase());
-  const unsaved = new Map<string, string>();
-  for (const document of vscode.workspace.textDocuments) {
-    const path = document.isDirty ? pathIn(folder, document.uri) : null;
-    if (path) unsaved.set(fold(`${root}/${path}`), document.getText());
-  }
-  return { ...disk, readFile: async (path) => unsaved.get(fold(path)) ?? disk.readFile(path) };
+  const openDocuments = () => {
+    const documents = new Map<string, vscode.TextDocument>();
+    for (const document of vscode.workspace.textDocuments) {
+      const path = document.isClosed ? null : pathIn(folder, document.uri);
+      if (path) documents.set(fold(prefix + path), document);
+    }
+    return documents;
+  };
+  const read = async (path: string, open: ReturnType<typeof openDocuments>) =>
+    open.get(fold(path))?.getText() ?? (await disk.readFile(path));
+
+  const atStart = openDocuments();
+  const seen = new Map<string, string>();
+  return {
+    ...disk,
+    seen,
+    async readFile(path) {
+      const text = await read(path, atStart);
+      seen.set(path.slice(prefix.length), text);
+      return text;
+    },
+    async changed() {
+      const now = openDocuments();
+      const changed = new Set<string>();
+      const check = async ([path, text]: [string, string]) => {
+        const current = await read(prefix + path, now).catch(() => null);
+        if (current === null || plain(current) !== plain(text)) changed.add(path);
+      };
+      await Promise.all([...seen].map(check));
+      return changed;
+    },
+    async canCheck(path) {
+      const real = await disk.realPath(prefix + path);
+      return real !== null && fold(real).startsWith(fold(prefix));
+    },
+  };
+}
+
+/** The editor hides the byte-order mark and uses one kind of line ending. */
+const plain = (text: string) => text.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n");
+
+/** The text on disk, or null when the file cannot be read. */
+export async function readDisk(uri: vscode.Uri): Promise<string | null> {
+  return disk.readFile(uri.fsPath).catch(() => null);
 }
 
 /** The folder's configuration. Throws a ConfigError when it has a mistake. */
 export async function readConfig(folder: vscode.WorkspaceFolder): Promise<Config> {
   const uri = vscode.Uri.joinPath(folder.uri, CONFIG_FILE_NAME);
   const open = vscode.workspace.textDocuments.find((document) => document.uri.toString() === uri.toString());
-  if (open) return parseConfig(open.getText() || "{}");
-  let content: Uint8Array;
-  try {
-    content = await vscode.workspace.fs.readFile(uri);
-  } catch {
-    return DEFAULT_CONFIG;
-  }
-  return parseConfig(new TextDecoder().decode(content));
-}
-
-/** Versions of all open documents, to notice when a result has been overtaken by an edit. */
-export function documentVersions(): () => boolean {
-  const versions = new Map(
-    vscode.workspace.textDocuments.map((document) => [document.uri.toString(), document.version]),
-  );
-  return () =>
-    vscode.workspace.textDocuments.every((document) => {
-      const version = versions.get(document.uri.toString());
-      return version === undefined || version === document.version;
-    });
+  return open ? parseConfig(open.getText() || "{}") : loadConfig(disk, folder.uri.fsPath);
 }

@@ -8,7 +8,7 @@ import { FILE_KINDS, PROVIDER_IDS, PROVIDERS, SEMANTIC_RULES } from "linejudge-c
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type Edit, moveRange } from "../src/ranges.js";
 import { findJson, shorten, shortList, turnOffRule } from "../src/text.js";
-import { type FakeDocument, fakeContext, state, Uri, window, workspace } from "./fake-vscode.js";
+import { fakeContext, state, Uri, user, window, workspace } from "./fake-vscode.js";
 
 vi.mock("vscode", () => import("./fake-vscode.js"));
 const { ModelCheck } = await import("../src/model-check.js");
@@ -90,8 +90,10 @@ describe("text", () => {
 describe("the manifest", () => {
   test("wakes up for every supported file", () => {
     const patterns = FILE_KINDS.flatMap((kind) => kind.patterns).map((pattern) => `workspaceContains:${pattern}`);
+    // The editor looks for files only when a folder opens. The languages cover a file that is created later.
+    const languages = ["markdown", "instructions", "prompt", "chatagent", "skill"].map((id) => `onLanguage:${id}`);
     expect([...manifest.activationEvents].sort()).toEqual(
-      [...patterns, "workspaceContains:linejudge.config.json"].sort(),
+      [...patterns, "workspaceContains:linejudge.config.json", ...languages].sort(),
     );
   });
 
@@ -126,8 +128,8 @@ describe("the model check", () => {
     mkdirSync(join(base, "repo"));
     writeFileSync(join(base, "repo/AGENTS.md"), "# Rules\n\nHandle errors appropriately.\n");
     writeFileSync(join(base, "repo/GEMINI.md"), "Use npm.\n");
-    state.folder = join(base, "repo").replaceAll("\\", "/");
     state.reset();
+    state.addFolder(join(base, "repo"));
     requests = [];
     beforeAnswer = () => {};
     server = createServer((request, response) => {
@@ -160,19 +162,12 @@ describe("the model check", () => {
   });
 
   const log = { error: vi.fn(), warn: vi.fn() };
-  const create = () => new ModelCheck(fakeContext() as never, log as never);
-  const open = (name: string): FakeDocument => {
-    const path = `${state.folder}/${name}`;
-    const document = {
-      ...{ uri: new Uri(path), version: 1, isDirty: false, isClosed: false },
-      getText: () => readFileSync(path, "utf8"),
-    };
-    state.documents.push(document);
-    return document;
-  };
+  const create = () => new ModelCheck(fakeContext(join(base, "storage")) as never, log as never);
+  const open = (name: string) => user.open(Uri.file(join(base, "repo", name)));
   const agree = () => window.showInformationMessage.mockResolvedValue("Send");
   const questions = () => window.showInformationMessage.mock.calls.map(([text]) => text);
-  const shown = (name: string) => state.shown.get(`linejudge-model ${name}`)?.map(({ message }) => message);
+  const shown = (name: string) =>
+    state.found("linejudge-model", Uri.file(join(base, "repo", name))).map(({ message }) => message);
 
   test("asks before the first request, then not again for single files", async () => {
     agree();
@@ -192,7 +187,7 @@ describe("the model check", () => {
     await create().checkFile(open("AGENTS.md") as never, "command");
     expect(questions()).toHaveLength(1);
     expect(requests).toEqual([]);
-    expect(shown("AGENTS.md")).toBeUndefined();
+    expect(shown("AGENTS.md")).toEqual([]);
   });
 
   test("says that it is asking only after the user has agreed", async () => {
@@ -244,7 +239,7 @@ describe("the model check", () => {
     };
     await create().checkFile(open("AGENTS.md") as never, "command");
     expect(requests).toHaveLength(1);
-    expect(shown("AGENTS.md")).toBeUndefined();
+    expect(shown("AGENTS.md")).toEqual([]);
     expect(window.showErrorMessage).not.toHaveBeenCalled();
   });
 
@@ -262,23 +257,23 @@ describe("the model check", () => {
   test("throws a result away when the text changed while the model was thinking", async () => {
     agree();
     const document = open("AGENTS.md");
-    beforeAnswer = () => {
-      document.version++;
-    };
+    beforeAnswer = () => user.edit(document, document.find("appropriately"), "with care");
     await create().checkFile(document as never, "command");
     expect(requests).toHaveLength(1);
-    expect(shown("AGENTS.md")).toBeUndefined();
+    expect(shown("AGENTS.md")).toEqual([]);
   });
 
   test("an edit cancels the running request without an error message", async () => {
     agree();
     const check = create();
+    const document = open("AGENTS.md");
     beforeAnswer = () => {
-      check.cancel();
+      user.edit(document, document.find("appropriately"), "with care");
+      check.documentChanged(document as never);
       return new Promise((resolve) => setTimeout(resolve, 50));
     };
-    await check.checkFile(open("AGENTS.md") as never, "command");
-    expect(shown("AGENTS.md")).toBeUndefined();
+    await check.checkFile(document as never, "command");
+    expect(shown("AGENTS.md")).toEqual([]);
     expect(window.showErrorMessage).not.toHaveBeenCalled();
   });
 
@@ -311,13 +306,13 @@ describe("the model check", () => {
 
   test("saving sends only instruction files, and only after one confirmed check", async () => {
     const check = create();
-    const document = open("AGENTS.md") as never;
-    await check.checkFile(document, "save");
+    const document = open("AGENTS.md");
+    await check.checkFile(document as never, "save");
     expect([requests.length, questions().length]).toEqual([0, 0]);
     agree();
-    await check.checkFile(document, "command");
-    writeFileSync(join(base, "repo/AGENTS.md"), "Handle errors appropriately. Use npm.\n");
-    await check.checkFile(document, "save");
+    await check.checkFile(document as never, "command");
+    user.replace(document, "# Rules", "# More rules");
+    await check.checkFile(document as never, "save");
     expect(requests).toHaveLength(2);
     writeFileSync(join(base, "repo/notes.md"), "Private notes");
     await check.checkFile(open("notes.md") as never, "save");
@@ -338,7 +333,7 @@ describe("the model check", () => {
       ...state.settings,
       window.showInformationMessage.mock.calls,
       log.error.mock.calls,
-      [...state.shown],
+      state.problems(),
     ];
     expect(JSON.stringify(visible)).not.toContain(key);
     expect(requests[0]?.body).not.toContain(key);

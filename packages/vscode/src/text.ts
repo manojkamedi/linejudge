@@ -21,6 +21,14 @@ export function findJson(answer: string): unknown {
   return null;
 }
 
+/**
+ * The editor turns "[text](command:...)" in a message into a link that runs a command. Text from a server or
+ * from a file must never do that.
+ */
+export function withoutLinks(text: string): string {
+  return text.replaceAll("](", "] (");
+}
+
 /** One line of at most this many characters. Three dots show that the text goes on. */
 export function shorten(text: string, most = 60): string {
   const characters = [...text.replace(/\s+/g, " ").trim()];

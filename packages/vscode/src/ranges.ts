@@ -30,6 +30,19 @@ export function moveRange(range: Range, edit: Edit): Range | null {
   return { line: from.line, character: from.character, endLine: to.line, endCharacter: to.character };
 }
 
+/** The text in a range, with "\n" for every line break. */
+export function textAt(text: string, { line, character, endLine, endCharacter }: Range): string {
+  const lines = text
+    .replace(/^\uFEFF/, "")
+    .split(/\r\n|\r|\n/)
+    .slice(line, endLine + 1);
+  // The end first, because both can be in the same line.
+  const last = endLine - line;
+  if (lines.length > last) lines[last] = (lines[last] ?? "").slice(0, endCharacter);
+  lines[0] = (lines[0] ?? "").slice(character);
+  return lines.join("\n");
+}
+
 function compare(a: Position, b: Position): number {
   return a.line - b.line || a.character - b.character;
 }

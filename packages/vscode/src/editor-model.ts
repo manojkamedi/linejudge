@@ -2,13 +2,17 @@ import { type EvaluationProvider, estimateTokens, InvalidOutputError, ProviderEr
 import * as vscode from "vscode";
 import { findJson } from "./text.js";
 
-/** Lets the user choose one of the editor's models. Returns undefined when there is none or none was chosen. */
-export async function chooseEditorModel(wanted: string): Promise<vscode.LanguageModelChat | undefined> {
+/** Finds the chosen model, or lets the user choose. Returns undefined when there is none or none was chosen. */
+export async function chooseEditorModel(
+  wanted: string,
+  mayAsk: boolean,
+): Promise<vscode.LanguageModelChat | undefined> {
   // Some editors that are based on VS Code do not have this interface.
   if (typeof vscode.lm?.selectChatModels !== "function") return undefined;
   const models = await vscode.lm.selectChatModels();
-  const configured = models.find((model) => model.id === wanted || model.family === wanted);
+  const configured = models.find(({ id }) => id === wanted) ?? models.find(({ family }) => family === wanted);
   if (configured || models.length < 2) return configured ?? models[0];
+  if (!mayAsk) return undefined;
   const picked = await vscode.window.showQuickPick(
     models.map((model) => ({ label: model.name, description: `${model.vendor}, ${model.family}`, model })),
     { title: "Linejudge: which language model should check the files?" },

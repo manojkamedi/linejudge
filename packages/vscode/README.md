@@ -16,9 +16,12 @@ tool cannot use, repeated headings and leaked credentials.
 Optional. They look for problems that fixed rules cannot see, such as two instructions that contradict each
 other, or wording that an agent cannot act on.
 
-Run **Linejudge: Check This File With a Language Model** from the Command Palette. The first time, you see
-which files would go where, and nothing is sent until you confirm. Checking all files shows the number of
-files and a rough token count each time.
+Run **Linejudge: Check This File With a Language Model** from the Command Palette. The first time in a workspace, you
+see which files would go to which service, and nothing is sent until you confirm. After that, single files go to the same
+service without a question. Checking all files always asks, with the number of files and a rough token count.
+
+The setting **Model Check On Save** is off. When you switch it on, every instruction file that you save is sent to the
+service that you have confirmed.
 
 - **Your editor's own models** are the default, for example through Copilot. They need no key.
 - **Other services** need your API key: run **Linejudge: Set an API Key**. The key is kept in the editor's
