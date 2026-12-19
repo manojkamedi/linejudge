@@ -25,6 +25,19 @@ All checked on 12-19-2026.
 | Codex: reads `AGENTS.override.md` before `AGENTS.md`, and stops adding files at 32 KiB in total by default.                                                                                                                                                     | <https://learn.chatgpt.com/docs/agent-configuration/agents-md>                                        |
 | Gemini CLI: `@file` imports, skipped in code, with a default maximum depth of five.                                                                                                                                                                             | <https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/memport.md>                     |
 
+## Model providers
+
+All checked on 12-19-2026 in the documentation. No live request has been made yet.
+
+| Fact                                                                                                                                                          | Source                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Claude: JSON output through `output_config.format`. Every object needs `additionalProperties: false`, and limits on numbers or text length are not supported. | <https://platform.claude.com/docs/en/build-with-claude/structured-outputs> |
+| Claude: API version 2026-10-21 rejects `temperature`, `top_p` and `top_k` on every model.                                                                     | <https://platform.claude.com/docs/en/api/versioning>                       |
+| OpenAI: JSON output through `response_format`. Every field must be listed as required.                                                                        | <https://developers.openai.com/api/docs/guides/structured-outputs>         |
+| OpenRouter: `require_parameters` limits routing to providers that support the JSON schema. Retry-After may come with 429 and 503.                             | <https://openrouter.ai/docs/guides/features/structured-outputs>            |
+| Gemini: the OpenAI-style address, and JSON output through it.                                                                                                 | <https://ai.google.dev/gemini-api/docs/openai>                             |
+| Ollama: JSON output works locally. Ollama's cloud does not support it.                                                                                        | <https://docs.ollama.com/capabilities/structured-outputs>                  |
+
 ## Publishing
 
 All checked on 12-19-2026.

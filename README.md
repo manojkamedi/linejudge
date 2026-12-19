@@ -12,13 +12,13 @@ published here, good or bad.
 
 Early development. Nothing is published to npm or the VS Code Marketplace yet.
 
-| Part                            | State                                             |
-| ------------------------------- | ------------------------------------------------- |
-| Offline checks and command line | Working                                           |
-| Model-based checks              | Not started                                       |
-| Benchmark                       | Not started, so there are no accuracy figures yet |
-| GitHub Action                   | Not started                                       |
-| VS Code extension               | Not started                                       |
+| Part                            | State                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Offline checks and command line | Working                                                                                                   |
+| Model-based checks              | Working against scripted test servers. Not yet run against a real model, so every rule is off by default. |
+| Benchmark                       | Not started, so there are no accuracy figures yet                                                         |
+| GitHub Action                   | Not started                                                                                               |
+| VS Code extension               | Not started                                                                                               |
 
 ## Try it
 
@@ -70,14 +70,65 @@ These need no network and no configuration.
 | `duplicate-heading`   | Two sibling sections with the same heading                         | warning |
 | `secret-detected`     | What looks like a live credential. The value is never printed.     | error   |
 
+## Model check
+
+Optional. It asks a language model about problems that fixed rules cannot see. No model rule is on
+by default: a rule earns that only when the benchmark shows at least 80% precision. Until then,
+switch on the ones you want to try:
+
+```json
+{
+  "rules": { "contradiction": "warning", "ambiguity": "warning" },
+  "semantic": { "provider": "anthropic", "model": "the model you want to use" }
+}
+```
+
+```sh
+linejudge --semantic
+```
+
+| Rule                                               | Looks for                                                                        |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `contradiction`                                    | Two instructions in one file that cannot both be followed                        |
+| `cross-file-conflict`                              | The same, across a file and everything that loads with it                        |
+| `cross-tool-drift`                                 | Files for different tools that answer one question differently                   |
+| `ambiguity`                                        | Wording an agent cannot act on or check                                          |
+| `cognitive-load`                                   | Deeply nested conditions or long chains of exceptions                            |
+| `persona-inconsistency`                            | Conflicting role or tone instructions                                            |
+| `lint-leakage`, `skill-leakage`, `blind-reference` | Three problems described in [arXiv 2606.15828](https://arxiv.org/abs/2606.15828) |
+
+You can add your own with `"customDiagnostics": [{ "name": "no-emoji", "description": "Uses an emoji." }]`.
+
+Every finding must quote the file. When the quote is not there, the finding was probably invented:
+it is marked unverified, shown as information, and never fails a run.
+
+### What is sent where
+
+Nothing is sent without `--semantic`. With it, the text of your instruction files, the files they
+import and their paths go to the provider you choose, and the command names that host and the number of files
+before it sends them. Detected credentials are replaced first. Answers are kept in your user cache
+folder, so an unchanged file is not sent again. `--no-cache` asks again.
+
+| `--provider` | Sends to                                                  | Key                            |
+| ------------ | --------------------------------------------------------- | ------------------------------ |
+| `anthropic`  | api.anthropic.com                                         | `ANTHROPIC_API_KEY`            |
+| `openai`     | api.openai.com                                            | `OPENAI_API_KEY`               |
+| `openrouter` | openrouter.ai                                             | `OPENROUTER_API_KEY`           |
+| `gemini`     | generativelanguage.googleapis.com                         | `GEMINI_API_KEY`               |
+| `ollama`     | your own machine                                          | none                           |
+| `custom`     | `LINEJUDGE_BASE_URL`, any server with an OpenAI-style API | `LINEJUDGE_API_KEY`, if needed |
+
+Addresses and keys are read from the environment only. A repository's configuration cannot redirect them.
+
 ## Command line
 
 ```text
 linejudge [paths] [--format pretty|json|sarif] [--fail-on error|warning|info]
+          [--semantic] [--provider <name>] [--model <name>] [--no-cache]
 ```
 
 The tool never changes a file. It exits with 0 when nothing reaches the `--fail-on` level, 1 when
-something does, and 2 for wrong usage or configuration. JSON positions count from zero, as editors
+something does, and 2 for wrong usage, wrong configuration or a provider error. JSON positions count from zero, as editors
 do. SARIF positions count from one, as the standard requires.
 
 ## Configuration

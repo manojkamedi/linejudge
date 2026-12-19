@@ -32,3 +32,26 @@ Small choices and the reason for each. Newest milestone last.
   semantic engine, and until then an error is clearer than silently ignoring them.
 - **Tests start through `scripts/test.mjs`.** On Windows, a terminal in `c:\repo` makes Node load
   vitest twice, as `c:\` and `C:\`, and every test file fails. The script starts from the real path.
+
+## Milestone 2
+
+- **A custom server's address comes only from `LINEJUDGE_BASE_URL`.** The configuration file belongs
+  to the repository being checked, which may be a stranger's. If it could set the address, it could
+  have your key sent anywhere. For the same reason the presets have fixed addresses, redirects are
+  refused, and a key is never sent over plain http to another machine.
+- **No temperature is sent unless you set one.** Claude's current API rejects it on every model, and
+  other providers differ by model.
+- **A model that declines is an error.** Claude's optional fallback to another model is not used,
+  because a benchmark result has to belong to one model.
+- **Answers are cached in the user's cache folder, not in the repository.** They cannot be committed
+  by accident, and a repository cannot bring forged answers.
+- **The cache key is a hash of the complete prompt**, the provider, the model and the settings. Any
+  change in a file, an import or a rule therefore asks again.
+- **Files are sent as F1, F2 with numbered lines.** The number in front of every line also stops text
+  in a file from imitating the end of its block.
+- **Conflicts across files are checked once per folder and tool**, with the folder's own files first,
+  then their imports, then the parent folders.
+- **Rules are asked together in one request for now.** Asking one by one is built in, and the
+  benchmark will decide between the two.
+- **The model can rate a finding as a warning or as information, never as an error.** Only your
+  configuration can do that.
