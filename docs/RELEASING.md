@@ -21,9 +21,21 @@ Only the owner of the npm account can do these steps.
    ```
 
    In Windows PowerShell, write `npm.cmd` and `npx.cmd` if `npm` and `npx` are blocked. That holds for this whole page.
-   Then tag the same commit as in [every release](#every-release), step 3. The workflow skips npm, because the version is
-   already there, and creates the GitHub release that the action needs.
-3. **Trust the release workflow.** Do this only when the next release is ready. The setting expires when no
+   Do step 3 next. Then tag the same commit as in [every release](#every-release), step 3. The workflow skips npm, because
+   the version is already there, and creates the GitHub release that the action needs.
+3. **Create the GitHub environment `npm`**, before you push the first version tag. The npm job runs in it and waits there
+   for your approval.
+
+   The repository has to be public first: on the Free, Pro and Team plans, GitHub offers required reviewers
+   [only for public repositories](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+   If the environment is missing when the workflow runs, GitHub creates one without any protection, and nothing waits.
+
+   In the repository, open **Settings > Environments > New environment** and enter `npm`. Then:
+   - Tick **Required reviewers** and add yourself.
+   - Leave **Prevent self-review** off. You push the tag yourself, so otherwise nobody could approve.
+   - Choose **Save protection rules**.
+   - Under **Deployment branches and tags**, choose **Selected branches and tags** and add a rule for the tag `v*`.
+4. **Trust the release workflow.** Do this only when the next release is ready. The setting expires when no
    release succeeds within two days, and then you have to delete it and create it again. Open the settings of each package, for example
    <https://www.npmjs.com/package/linejudge/access>, and add a trusted publisher for GitHub Actions:
 
@@ -32,13 +44,25 @@ Only the owner of the npm account can do these steps.
    | Organization or user | `manojkamedi`      |
    | Repository           | `linejudge`        |
    | Workflow filename    | `release.yml`      |
-   | Environment          | leave empty        |
+   | Environment          | `npm`              |
    | Allowed actions      | tick `npm publish` |
 
-   Without that tick, npm accepts only staged releases, and the workflow fails.
-4. **After the first automatic release worked**, open the same page and forbid publishing with tokens.
+   Without that tick, npm accepts only staged releases, and the workflow fails. The environment has to be exactly the one
+   in `release.yml`. With an empty field, npm would also trust a run that nobody approved.
+5. **After the first automatic release worked**, open the same page and forbid publishing with tokens.
 
 Details: <https://docs.npmjs.com/trusted-publishers>
+
+## On the day of the first release: the README
+
+The README says that linejudge is not on npm yet. Change these places, and compare the commands with what npm offers:
+
+- **Status** below the first example: delete the paragraph.
+- **Quickstart**: "Check your project" becomes `npx linejudge`. Steps 1 and 2 no longer need `npm ci`,
+  `npm run build` or the path to `cli.js`.
+- **On the command line**: delete "Until the package is on npm, ...".
+- **In GitHub Actions**: delete "This works once version 0.1.0 is released."
+- **In VS Code**: only when the extension is in the Marketplace.
 
 ## Once, for the extension
 
@@ -123,7 +147,8 @@ Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choo
    git push origin v0.2.0
    ```
 
-4. Watch the run on the Actions page. Then check `npx linejudge@0.2.0 --version`.
+4. Open the run on the Actions page. When the npm job waits, choose **Review deployments**, tick `npm` and choose
+   **Approve and deploy**. Then check `npx linejudge@0.2.0 --version`.
 
 ## When something goes wrong
 

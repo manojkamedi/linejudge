@@ -153,3 +153,27 @@ Four fresh reviewers looked at the code, the extension, the security and the doc
   `maxInputTokens` still uses the simple estimate.
 - **The extension checks files with findings again after every change**, also when they are not open, because another
   program may have fixed them. New problems in files that are not open still need "Check All Instruction Files".
+
+## Before the first npm release
+
+- **Links in a symlinked folder needed no second fix.** A patch for `.agents/skills -> ../skills`, written before the
+  review, tried the link and then the real folder. The review had already added the same, for files and for folders, so
+  only the tests of the patch were taken over, with more for imports and for links through several symlinks.
+- **What lies outside the workspace is never called broken.** Two cases were: a link that leaves the workspace only from
+  the real folder, and a missing file behind a symlink to the outside. Both are `outside-workspace` now. No file there
+  is opened, and the answer no longer tells whether one exists.
+- **A missing target that a `.gitignore` covers is information, whatever level the rule has.** The file is probably made
+  later, so failing a build for it would be a false alarm. Someone who raises the rule to an error means broken links.
+- **The `.gitignore` that counts is the one where the symlinks lead**, as in Git. One that is a symlink itself is not
+  read: Git ignores it too, and it could lead out of the workspace.
+- **No new dependency for `.gitignore`.** The usual packages turn patterns into regular expressions, and a stranger's
+  pattern could then take minutes. The rules are translated for the matcher of the configuration, whose time is
+  bounded. A limit on the work of one run covers many patterns times many links. Beyond it a target stays an error,
+  because a limit must not hide a problem.
+- **The matcher was compared with `git check-ignore`** on 150,000 random paths and patterns. The known differences are
+  a slash inside brackets, an escaped slash, `a**/`, a wildcard that Git matches against one byte of a letter such as
+  "é", and a few odd brackets. Letter case always counts, also on Windows and macOS, so that the result is the same
+  everywhere.
+- **The npm job runs in a GitHub environment called `npm`.** This replaces "pushing the tag is the approval": a required
+  reviewer confirms each release, so a stolen or mistaken tag alone publishes nothing. The other registries wait for the
+  npm job, so the approval covers them too.

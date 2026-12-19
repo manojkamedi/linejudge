@@ -10,6 +10,7 @@ permissions: {}
 jobs:
   npm:
     runs-on: ubuntu-latest
+    environment: npm # Waits for a required reviewer. npm accepts only this name, see docs/RELEASING.md.
     permissions:
       contents: read
       id-token: write # npm exchanges this for a short-lived token. No secret is stored.

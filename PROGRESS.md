@@ -93,6 +93,14 @@
   counted 351,124.
 - All 462 stored benchmark answers still give the same scores, and 31 groups of real files the same findings.
 
+**Before the first npm release** (12-20-2026)
+
+- A missing file that a `.gitignore` covers is information now, and what lies behind a symlink to the outside is never
+  called broken. [Decisions](docs/DECISIONS.md#before-the-first-npm-release) has the reasons.
+- On fresh copies of vercel/ai, tldraw/tldraw and withastro/astro, the one `broken-reference` error left is a real one.
+- The npm job of the release workflow waits for an approval. The environment for it still has to be created, see
+  [Releasing](docs/RELEASING.md).
+
 ## Next
 
 Working files of the maintainer are in the branch `private-notes`: the notes for the next session, the 25 findings on
