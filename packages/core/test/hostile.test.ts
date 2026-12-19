@@ -206,3 +206,21 @@ test("a message cannot carry control characters from a configuration", () => {
     expect(String(error)).not.toContain("\n::error");
   }
 });
+
+describe("a .gitignore cannot hang the tool", () => {
+  const links = Array.from({ length: 1000 }, (_, index) => `[x](${"a".repeat(60)}/${index}/${"a/".repeat(30)}b.md)`);
+  const deep = `${"a/".repeat(1000)}b.md`;
+  test.each([
+    ["many stars", "*a*a*a*a*a*a*a*b\n".repeat(20_000), links.join("\n\n")],
+    ["many folders", `${"**/a/".repeat(60)}*a*a*c\n`.repeat(1000), links.join("\n\n")],
+    ["open brackets", `${"[".repeat(900)}\n`.repeat(500), "[x](a.md)"],
+    ["a long path", "a/**/a/**/a/**/c\n*a*b\n".repeat(5000), `[x](${deep})`],
+    ["a very long line", "*a".repeat(250_000), "[x](aaaa.md)"],
+    ["more than it may hold", "c\n".repeat(400_000), "[x](a.md)"],
+  ])("with %s", async (_, ignore, text) => {
+    const { diagnostics } = await quick(() => lintTree({ "CLAUDE.md": text, ".gitignore": ignore }));
+    // Whatever was not looked at stays an error.
+    const missing = diagnostics.filter(({ ruleId }) => ruleId === "broken-reference");
+    expect(new Set(missing.map(({ severity }) => severity))).toEqual(new Set(["error"]));
+  });
+});

@@ -5,7 +5,7 @@
 
 type Token = { type: "star" } | { type: "any" } | { type: "text"; text: string } | { type: "set"; set: RegExp };
 /** One name between two slashes, or "**" for any number of names. */
-type Part = Token[] | "**";
+export type Part = Token[] | "**";
 
 const MOST_VARIANTS = 100;
 
@@ -70,7 +70,7 @@ function toParts(pattern: string): Part[] {
     .map((part) => (part === "**" ? part : toTokens(part)));
 }
 
-function toTokens(part: string): Token[] {
+export function toTokens(part: string): Token[] {
   const tokens: Token[] = [];
   for (let at = 0; at < part.length; at++) {
     const character = part.charAt(at);
@@ -100,7 +100,7 @@ function toSet(isNegated: boolean, content: string): RegExp {
 }
 
 /** After each part of the pattern, `reached` says how many names can be used up. */
-function matchesPath(parts: readonly Part[], names: readonly string[], dot: boolean): boolean {
+export function matchesPath(parts: readonly Part[], names: readonly string[], dot: boolean): boolean {
   const isHidden = (name: string) => !dot && name.startsWith(".");
   let reached = new Set([0]);
   for (const part of parts) {

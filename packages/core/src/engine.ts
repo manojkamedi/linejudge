@@ -148,11 +148,11 @@ function finish(findings: Finding[], config: Config, realPaths: ReadonlyMap<stri
   // Real files first, so a symlinked copy such as CLAUDE.md -> AGENTS.md is the one dropped.
   const isAlias = (file: string) => Number((realPaths.get(file) ?? file) !== file);
   for (const finding of [...findings].sort((a, b) => isAlias(a.file) - isAlias(b.file))) {
-    const { ruleId, file, range, suggestion, related, verified } = finding;
+    const { ruleId, file, range, suggestion, related, verified, isRemark } = finding;
     const setting = config.rules[ruleId];
     if (setting === "off") continue;
     // A finding without proof stays a remark, whatever severity its rule has.
-    const severity = verified === false ? "info" : (setting ?? finding.severity ?? defaultSeverity(ruleId));
+    const severity = isRemark || verified === false ? "info" : (setting ?? finding.severity ?? defaultSeverity(ruleId));
     const diagnostic: Diagnostic = { ruleId, severity, file, range, message: maskSecrets(finding.message) };
     if (verified !== undefined) diagnostic.verified = verified;
     if (suggestion !== undefined) diagnostic.suggestion = maskSecrets(suggestion);

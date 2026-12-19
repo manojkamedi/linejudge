@@ -6,7 +6,7 @@ Default severity: info. Works offline.
 
 ## What it catches
 
-Links and imports whose target is outside the folder being checked, and symlinks in the place of an instruction file or of a folder for them, such as `.claude/rules`. The target is never opened, so linejudge cannot say whether it exists.
+Links and imports whose target is outside the folder being checked, and symlinks in the place of an instruction file or of a folder for them, such as `.claude/rules`. The target is never opened, so linejudge cannot say whether it exists. That is also why a missing file behind such a symlink is reported here, and not as a broken reference.
 
 ## Example
 

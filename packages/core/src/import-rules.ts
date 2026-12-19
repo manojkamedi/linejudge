@@ -1,4 +1,5 @@
 import type { SkippedPath } from "./discover.js";
+import type { IgnoringRule } from "./gitignore.js";
 import type { ImportSyntax } from "./kinds.js";
 import { findImports, type ImportCandidate } from "./references.js";
 import type { SourceFile, Workspace } from "./source.js";
@@ -8,6 +9,8 @@ export interface Finding {
   ruleId: string;
   /** Replaces the rule's default. Set for model findings only. */
   severity?: Severity;
+  /** True when this is probably no mistake. It stays information, whatever level the rule has. */
+  isRemark?: boolean;
   /** See Diagnostic.verified. */
   verified?: boolean;
   file: string;
@@ -67,11 +70,16 @@ export async function checkImports(
           if (CAN_HOLD_IMPORTS.test(edge.target)) queue.push(edge.target);
         }
       } else if (candidate.explicit && resolution.status === "missing") {
+        const ignored = await workspace.ignoredBy(path, candidate.path);
+        const missing = `The import "@${candidate.path}" does not exist`;
         findings.push({
           ruleId: "broken-reference",
           file: path,
           range,
-          message: `The import "@${candidate.path}" does not exist. ${syntax.tool} looks for ${resolution.path}.`,
+          message: ignored
+            ? createdLater(missing, ignored)
+            : `${missing}. ${syntax.tool} looks for ${resolution.path}.`,
+          isRemark: ignored !== null,
         });
       } else if (candidate.explicit && resolution.status === "outside") {
         findings.push({
@@ -98,6 +106,11 @@ export async function checkImports(
   }
   findings.push(...(await findCycles(workspace, entry, edges)));
   return { findings, loaded: [...depth.keys()], skipped };
+}
+
+/** The message for a missing file that Git ignores. */
+export function createdLater(missing: string, { file, line }: IgnoringRule): string {
+  return `${missing} here. ${file} ignores it on line ${line}, so it is probably created later.`;
 }
 
 /** Reports each import that leads back to a file already being loaded. */

@@ -33,6 +33,20 @@ test("does not follow a folder link that leaves the workspace", async () => {
   ]);
 });
 
+test("links in a linked folder of skills start from the real folder, and Git's ignored files are information", async () => {
+  mkdirSync(join(folder, "repo/skills/add"), { recursive: true });
+  mkdirSync(join(folder, "repo/docs"));
+  writeFileSync(join(folder, "repo/docs/a.md"), "x");
+  writeFileSync(join(folder, "repo/skills/add/.gitignore"), "references/\r\n");
+  const text = "---\nname: add\ndescription: x\n---\n[a](../../docs/a.md) [b](../../docs/b.md) [c](references/c.txt)";
+  writeFileSync(join(folder, "repo/skills/add/SKILL.md"), text);
+  symlinkSync(join(folder, "repo/skills"), join(folder, "repo/.claude/skills"), "junction");
+  for (const paths of [[], [join(folder, "repo/.claude/skills")]]) {
+    const { diagnostics } = await lint({ host: createNodeHost(), root: join(folder, "repo"), paths });
+    expect(diagnostics.map(({ severity, range }) => `${severity} ${range.character}`)).toEqual(["error 25", "info 46"]);
+  }
+});
+
 test("a link with a null byte or below a loop is a broken link", async () => {
   symlinkSync(join(folder, "repo/loop"), join(folder, "repo/loop"), "junction");
   writeFileSync(join(folder, "repo/CLAUDE.md"), "[a](a%00b.md) [b](loop/x.md)");
