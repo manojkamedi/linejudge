@@ -81,6 +81,8 @@ Small choices and the reason for each. Newest milestone last.
   Because it adds text of its own, its results are listed separately and decide no defaults.
 - **A second opinion on the labels is blind.** The reviewer sees neither the case name nor whether a claim
   comes from a label or from a model, and only a person changes a label.
+- **The benchmark reads keys from `.env`, and the published tool does not.** A folder that linejudge checks may
+  belong to a stranger, whose `.env` could set the server address and have your key sent there.
 
 ## Milestone 4
 

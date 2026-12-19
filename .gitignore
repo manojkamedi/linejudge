@@ -9,3 +9,5 @@ bench/cache/
 bench/review/
 # Private working notes, not part of the project
 prompts/
+# Keys for the benchmark
+.env

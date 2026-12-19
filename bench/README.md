@@ -14,7 +14,8 @@ npm run bench -- --provider anthropic --model <model>
 npm run bench:table
 ```
 
-Keys come from the environment, as described in the [main README](../README.md#what-is-sent-where).
+Keys come from the environment, as described in the [main README](../README.md#what-is-sent-where), or
+from a file named `.env` in the root folder, which git ignores: `ANTHROPIC_API_KEY=<your key>`.
 Answers are stored in `bench/cache`, so a run that stops half-way continues where it left off.
 
 The first run saves a dated file in `bench/results/seeded`. `npm run bench:table` then updates three
