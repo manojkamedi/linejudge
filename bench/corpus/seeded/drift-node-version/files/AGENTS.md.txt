@@ -1,0 +1,5 @@
+# Chat widget
+
+The project needs Node 18. Do not use newer Node features.
+
+The widget is loaded with one `<script>` tag.

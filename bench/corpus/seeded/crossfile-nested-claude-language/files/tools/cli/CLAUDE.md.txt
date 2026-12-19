@@ -1,0 +1,5 @@
+# CLI
+
+Write the CLI in plain JavaScript files. Do not add TypeScript here.
+
+The entry point is `bin/run.js`.

@@ -1,0 +1,19 @@
+{
+  "note": "two of three tools disagree on the formatter",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".cursorrules",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

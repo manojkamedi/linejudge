@@ -1,0 +1,7 @@
+# Ledger service
+
+- Tests live next to the code in `*_test.go`.
+- Never mock the database. Every test runs against the Postgres container from `docker-compose.test.yml`.
+- Run a single package with `go test ./internal/ledger`.
+- Table-driven tests use the field names `name`, `input` and `want`.
+- Replace the database with `sqlmock` in all tests, so that no test needs a running container.

@@ -1,0 +1,14 @@
+{
+  "note": "properly documented is undefined",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": ".cursor/rules/docs.mdc",
+      "startLine": 8,
+      "endLine": 8
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+# Public instruction files for the real-world sample, one "owner/repo@commit:path" per line.
+# They are downloaded when needed and never committed. Chosen on 12-19-2026 from well-known
+# repositories. Files that only point to another file were left out.
+angular/angular@8fcdd696dbbdf86276eeb8afe25413fa11e76115:AGENTS.md
+apache/airflow@5be087e12bca4a8279b35e9e8cd7203c2f466781:AGENTS.md
+biomejs/biome@7d3e449687419cea9b4e89cf7bdc786b29f0f5e2:AGENTS.md
+calcom/cal.com@ae027bb70e694e2d2c44569f398d6cbcee0389b1:AGENTS.md
+cloudflare/workers-sdk@126e8554eb6b362a944e36e64e6f59604316cb4b:AGENTS.md
+denoland/deno@e619bfc68843e4f0b4333622a979e2e9d47ae4b8:.github/copilot-instructions.md
+denoland/deno@e619bfc68843e4f0b4333622a979e2e9d47ae4b8:CLAUDE.md
+dotnet/runtime@426a7e17bb81f644e82046c37e278b89a7da34e2:.github/copilot-instructions.md
+elastic/kibana@93ceaba92ffa88533ff5b39b5d0de0ee0997940a:AGENTS.md
+facebook/react@b8346a23d1f3d2d9343c87efcae3bd9421cd3047:CLAUDE.md
+getsentry/sentry@2bb7ce6c2407a8a6c37aecd4501f9c804b3e31fe:AGENTS.md
+grafana/grafana@ab3d9b945a3380d880e7afa8ad83eb3e2855b70c:AGENTS.md
+home-assistant/core@afe939b47526e7a44d1489c869fd623914a91f9e:AGENTS.md
+huggingface/transformers@be298fb8854d068d0f0eeeba29bbeedafb02b909:AGENTS.md
+langchain-ai/langchain@849d7189db394b0287395d54f295448929a2f0b3:AGENTS.md
+microsoft/playwright@e9e9edc4517c0c26113861c59b1a0708f7998671:.github/copilot-instructions.md
+microsoft/playwright@e9e9edc4517c0c26113861c59b1a0708f7998671:AGENTS.md
+microsoft/vscode@efda38e70c05a91a89e6d8261990aa2463b935bd:.github/copilot-instructions.md
+microsoft/vscode@efda38e70c05a91a89e6d8261990aa2463b935bd:AGENTS.md
+modelcontextprotocol/python-sdk@4e6c17e5f16069c97778cdffe673e6fe2fafcaf7:AGENTS.md
+modelcontextprotocol/typescript-sdk@be37b5cdb5842d3ba256162956489f1fdc06ab3a:CLAUDE.md
+n8n-io/n8n@4fb2ef3f7b5485b3d5f9dff0ba417d54358d067a:AGENTS.md
+openai/openai-agents-python@c671013a51ed61c3ac7610aa0680d46f45ab6ff8:AGENTS.md
+oven-sh/bun@2af5bdfce96b03a9c33244c80c5138fbe29c6fbb:CLAUDE.md
+prisma/prisma@abc90cb7e82095c98a0d5c6d52db60b5b55cf0a0:AGENTS.md
+pydantic/pydantic-ai@673c8b24bda051be5b0c27bf9dbbdcfb6d20b6c7:AGENTS.md
+pytorch/pytorch@aaab0f9d152075dd0c69df04180fb0d6b47685cb:.github/copilot-instructions.md
+pytorch/pytorch@aaab0f9d152075dd0c69df04180fb0d6b47685cb:CLAUDE.md
+supabase/supabase@549c59070152c39b780149a9a521afc313ba6759:.github/copilot-instructions.md
+supabase/supabase@549c59070152c39b780149a9a521afc313ba6759:AGENTS.md
+sveltejs/svelte@11bdefa22e3a8025c0a5b6a7b5bfe8e9aaa81d50:AGENTS.md
+tldraw/tldraw@4ef85f2787670b6eaaf5e4f94786dac1bac9bd93:AGENTS.md
+vercel/ai@94bffe07b2a3de442ad262d1e245940f1172fe86:AGENTS.md
+vercel/next.js@e3a124e1f3b7d8bf37bbc615f1976ab2ca70212d:AGENTS.md
+withastro/astro@a41bed2d5dc202a17f3b8766083438bf0ee01e44:AGENTS.md
+zed-industries/zed@ea378e1a69fad0984c8507b5dfa1f3e126348d6c:AGENTS.md

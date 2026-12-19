@@ -1,0 +1,9 @@
+# Copilot instructions
+
+This is a Kotlin library for parsing calendar files.
+
+- Wrap code at 80 characters. Longer lines fail the review.
+- Public API needs `explicitApi()` visibility modifiers.
+- Tests use JUnit 5 and Kotest assertions.
+- The maximum line length is 120 characters. Do not wrap code earlier than that.
+- Release notes go into `CHANGES.md` under the heading `Unreleased`.

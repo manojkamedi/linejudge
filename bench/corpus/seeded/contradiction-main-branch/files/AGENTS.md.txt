@@ -1,0 +1,11 @@
+# Working in this repository
+
+Commit straight to `main`. We do not use feature branches.
+
+Run `make check` before each commit; it takes about 40 seconds.
+
+The changelog is generated from commit subjects by `scripts/changelog.sh`.
+
+Never commit to `main`. Create a branch for each change and open a pull request.
+
+Delete the branch after it is merged.

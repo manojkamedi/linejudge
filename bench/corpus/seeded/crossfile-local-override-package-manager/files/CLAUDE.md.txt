@@ -1,0 +1,5 @@
+# Booking portal
+
+Install packages with pnpm only. `npm install` creates a second lockfile and breaks the build.
+
+Start the portal with `pnpm dev`.

@@ -1,0 +1,5 @@
+---
+trigger: manual
+---
+
+Create a release with `mix release` and copy it to the server with `./ship.sh`.

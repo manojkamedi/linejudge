@@ -1,0 +1,19 @@
+{
+  "note": "two error formats for one API",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

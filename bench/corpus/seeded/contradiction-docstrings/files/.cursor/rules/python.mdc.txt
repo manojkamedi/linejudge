@@ -1,0 +1,13 @@
+---
+description: Python conventions
+globs: "**/*.py"
+alwaysApply: false
+---
+
+Target Python 3.12. Type-check with `mypy --strict`.
+
+Give every public function a Google-style docstring with `Args` and `Returns`.
+
+Name test files `test_<module>.py`.
+
+Functions carry no docstrings. Names and type hints are the only documentation.

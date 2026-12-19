@@ -1,0 +1,19 @@
+{
+  "note": "different hosting for production",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

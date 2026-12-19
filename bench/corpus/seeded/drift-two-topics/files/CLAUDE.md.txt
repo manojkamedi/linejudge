@@ -1,0 +1,7 @@
+# Job board
+
+Run the tests with `bundle exec rspec`.
+
+Background jobs run on Sidekiq.
+
+Job ads expire after 45 days.

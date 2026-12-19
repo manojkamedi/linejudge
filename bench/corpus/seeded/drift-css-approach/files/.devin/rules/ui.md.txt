@@ -1,0 +1,7 @@
+---
+trigger: always_on
+---
+
+Style components with Tailwind classes. Do not add `styled-components`.
+
+Icons come from `lucide-react`.

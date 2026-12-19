@@ -1,0 +1,5 @@
+# Hotel API
+
+Error responses have the form `{"error": {"code": "...", "message": "..."}}`.
+
+Dates are ISO 8601, such as `2026-03-09`.

@@ -1,0 +1,19 @@
+{
+  "note": "the root file bans JavaScript everywhere, a package demands it",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "tools/cli/CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "note": "dist is never committed and always committed",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 11,
+        "endLine": 11
+      }
+    }
+  ]
+}

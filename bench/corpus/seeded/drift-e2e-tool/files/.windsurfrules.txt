@@ -1,0 +1,5 @@
+Learning platform on Remix.
+
+End-to-end tests use Playwright and are in `e2e/`.
+
+Progress is saved after each lesson.

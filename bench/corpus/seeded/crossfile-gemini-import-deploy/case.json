@@ -1,0 +1,19 @@
+{
+  "note": "deploy rules in the import contradict the main file",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "GEMINI.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "docs/deploy.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

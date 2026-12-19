@@ -1,0 +1,9 @@
+# Library of SQL reports
+
+Reports are in `reports/*.sql` and run on Snowflake.
+
+Try to keep things simple where possible.
+
+Each report starts with a comment that names its owner.
+
+Column names are in upper case.

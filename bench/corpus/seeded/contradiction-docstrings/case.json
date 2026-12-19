@@ -1,0 +1,19 @@
+{
+  "note": "docstrings on every function, and no docstrings at all",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": ".cursor/rules/python.mdc",
+      "startLine": 9,
+      "endLine": 9,
+      "second": {
+        "file": ".cursor/rules/python.mdc",
+        "startLine": 13,
+        "endLine": 13
+      }
+    }
+  ]
+}

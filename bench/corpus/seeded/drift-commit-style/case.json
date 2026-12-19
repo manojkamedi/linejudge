@@ -1,0 +1,19 @@
+{
+  "note": "different commit message rules",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": ".cursorrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

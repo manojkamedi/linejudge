@@ -1,0 +1,3 @@
+# Legacy package
+
+Unlike the other packages, this one still uses Jest. Run `npx jest` in this folder.

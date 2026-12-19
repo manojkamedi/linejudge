@@ -1,0 +1,7 @@
+# Uploads
+
+A single file can have at most 25 MB.
+
+All files of one request together can have at most 100 MB.
+
+Larger files are uploaded in parts through `POST /uploads/parts`.

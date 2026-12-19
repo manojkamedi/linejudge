@@ -1,0 +1,5 @@
+# SDK collection
+
+In all SDK folders, `release-please` sets the version. Nobody edits a version by hand.
+
+Generated clients are in `*/generated` and are not edited.

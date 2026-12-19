@@ -1,0 +1,19 @@
+{
+  "note": "memory file says Vitest, rule file says Jest only",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 4,
+      "endLine": 4,
+      "second": {
+        "file": ".claude/rules/testing.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

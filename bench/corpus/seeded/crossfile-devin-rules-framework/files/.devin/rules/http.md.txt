@@ -1,0 +1,5 @@
+---
+trigger: always_on
+---
+
+Call external services with `axios`. The wrapper in `src/lib/http.ts` adds retries.

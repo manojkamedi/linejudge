@@ -1,0 +1,9 @@
+# Flight search
+
+Scala 3 service, built with `sbt assembly`.
+
+Keep functions at a reasonable size.
+
+Prices are cached for 10 minutes in Redis.
+
+Airport codes are IATA codes with three letters.

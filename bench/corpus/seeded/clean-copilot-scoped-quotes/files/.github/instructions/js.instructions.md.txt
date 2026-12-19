@@ -1,0 +1,5 @@
+---
+applyTo: "web/**/*.js"
+---
+
+Use single quotes in JavaScript files.

@@ -1,0 +1,3 @@
+# Gift cards
+
+Explain SQL queries in the pull request when they join more than three tables.

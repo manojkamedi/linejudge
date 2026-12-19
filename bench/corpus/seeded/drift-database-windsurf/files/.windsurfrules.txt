@@ -1,0 +1,5 @@
+Clinic scheduler.
+
+The application runs on MySQL 8. Write migrations in MySQL syntax.
+
+Appointments are in 15-minute steps.

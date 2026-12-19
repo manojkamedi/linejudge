@@ -1,0 +1,5 @@
+# Fitness tracker
+
+Name component files in PascalCase, such as `UserCard.tsx`.
+
+Workouts are synced every 60 seconds.

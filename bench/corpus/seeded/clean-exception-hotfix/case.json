@@ -1,0 +1,8 @@
+{
+  "note": "hotfixes are an explicit exception",
+  "tags": [
+    "clean",
+    "hard-negative"
+  ],
+  "labels": []
+}

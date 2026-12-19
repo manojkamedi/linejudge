@@ -1,0 +1,5 @@
+# Status page
+
+@./docs/deploy.md
+
+Deployments happen only through the GitHub workflow `deploy.yml`. Never deploy from a laptop.

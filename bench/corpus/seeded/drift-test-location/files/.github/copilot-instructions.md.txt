@@ -1,0 +1,5 @@
+# Seat maps
+
+All tests belong in the top-level `tests/` folder, never beside the source.
+
+A row has at most 60 seats.

@@ -1,0 +1,6 @@
+Train ticket app for Android, written in Kotlin.
+
+Build with ./gradlew assembleDebug.
+Screens are Compose functions that end in "Screen", such as TicketScreen.
+Tickets are stored in Room and work without a connection.
+A ticket code is shown at full brightness. The old brightness comes back when the screen closes.

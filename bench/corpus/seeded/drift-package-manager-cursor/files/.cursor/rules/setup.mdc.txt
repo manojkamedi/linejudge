@@ -1,0 +1,8 @@
+---
+description: Setup
+alwaysApply: true
+---
+
+Install dependencies with `yarn install`.
+
+Pages are in `app/`, components are in `components/`.

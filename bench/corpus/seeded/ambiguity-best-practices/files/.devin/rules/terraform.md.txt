@@ -1,0 +1,11 @@
+---
+trigger: always_on
+---
+
+Terraform 1.9, with one folder for each environment under `env/`.
+
+Follow best practices.
+
+Tag every resource with `owner` and `cost_center`.
+
+Run `terraform plan -out plan.bin` and attach the output to the pull request.

@@ -1,0 +1,19 @@
+{
+  "note": "only absolute imports, and relative imports inside packages",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 12,
+        "endLine": 12
+      }
+    }
+  ]
+}

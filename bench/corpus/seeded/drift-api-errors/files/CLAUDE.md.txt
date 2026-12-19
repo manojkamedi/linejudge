@@ -1,0 +1,5 @@
+# Hotel API
+
+Return errors as RFC 9457 problem details with `type`, `title` and `status`.
+
+Room prices are in the currency of the hotel.

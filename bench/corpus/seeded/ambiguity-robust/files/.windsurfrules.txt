@@ -1,0 +1,6 @@
+Ticket printer service, .NET 9.
+
+The service should be robust and scalable.
+Printers are found over mDNS.
+A print job has a 20-second timeout and is tried three times.
+Logs are JSON lines on standard output.

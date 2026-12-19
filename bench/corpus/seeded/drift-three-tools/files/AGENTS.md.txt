@@ -1,0 +1,5 @@
+# Podcast player
+
+Format code with Prettier: `npx prettier --write .`
+
+Episodes are cached for offline playback.

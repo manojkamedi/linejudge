@@ -1,0 +1,5 @@
+# My notes
+
+My test account is `demo@booking.test`.
+
+Always install packages with `npm install` in this project.

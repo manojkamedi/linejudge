@@ -1,0 +1,19 @@
+{
+  "note": "two always-on rules name different HTTP clients",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": ".devin/rules/http.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": ".devin/rules/dependencies.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

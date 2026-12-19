@@ -1,0 +1,19 @@
+# Shipping rates
+
+Go 1.23 service that returns shipping rates over gRPC.
+
+## Commands
+
+- `make proto` regenerates the code in `gen/`.
+- `go test ./...` runs all tests.
+- `golangci-lint run` runs the linters in `.golangci.yml`.
+
+## Layout
+
+- `cmd/rates` is the server.
+- `internal/carriers` has one package per carrier.
+
+## Rules
+
+- A carrier package implements `carriers.Carrier` and registers itself in `registry.go`.
+- Weights are in grams. Prices are in cents with an ISO 4217 currency code.

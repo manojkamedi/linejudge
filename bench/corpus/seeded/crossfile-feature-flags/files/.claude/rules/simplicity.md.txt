@@ -1,0 +1,5 @@
+# Keep it small
+
+Do not add feature flags. New features go live with the merge.
+
+A function has at most four parameters.

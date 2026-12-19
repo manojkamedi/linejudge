@@ -1,0 +1,19 @@
+{
+  "note": "any is allowed in one file, banned in the other",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".devin/rules/typescript.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

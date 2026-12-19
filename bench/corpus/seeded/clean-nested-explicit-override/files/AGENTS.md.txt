@@ -1,0 +1,5 @@
+# Monorepo
+
+Packages use Vitest, unless the package has its own AGENTS.md that says otherwise.
+
+Build all packages with `npx turbo build`.

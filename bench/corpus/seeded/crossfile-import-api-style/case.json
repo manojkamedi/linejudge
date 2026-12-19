@@ -1,0 +1,19 @@
+{
+  "note": "imported guide forbids what the main file requires",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "docs/api-guide.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

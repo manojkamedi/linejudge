@@ -1,0 +1,5 @@
+# Python SDK
+
+Before a release, change `version` in `pyproject.toml` by hand.
+
+Build the wheel with `python -m build`.

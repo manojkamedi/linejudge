@@ -1,0 +1,19 @@
+{
+  "note": "Claude uses pnpm, Cursor uses yarn",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".cursor/rules/setup.mdc",
+        "startLine": 6,
+        "endLine": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# tzrange
+
+A library for time ranges with time zones. It supports Python 3.10 to 3.13.
+
+- Run `nox -s tests` for all versions or `nox -s tests-3.12` for one.
+- Run `nox -s lint` for `ruff` and `mypy`.
+- Public names are listed in `tzrange/__init__.py` under `__all__`.
+- A change of a public function needs an entry in `CHANGELOG.md`.
+- Naive datetimes raise `NaiveDatetimeError`.

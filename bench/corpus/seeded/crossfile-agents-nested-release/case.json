@@ -1,0 +1,19 @@
+{
+  "note": "release versions are set by hand and also only by a tool",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "sdk/python/AGENTS.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

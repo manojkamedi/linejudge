@@ -1,0 +1,8 @@
+You work on a Vue 3 dashboard.
+
+Indent all `.vue` and `.ts` files with tabs.
+Use the Composition API with `<script setup>`.
+Put shared state in Pinia stores under `src/stores`.
+Name components in PascalCase, for example `OrderTable.vue`.
+Indent TypeScript and Vue files with two spaces.
+Run `npm run type-check` after changing a store.

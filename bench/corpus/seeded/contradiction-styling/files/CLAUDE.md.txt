@@ -1,0 +1,13 @@
+# Marketing site
+
+Astro 5, deployed to Netlify from `main`.
+
+Style with Tailwind utility classes only. Do not create CSS files.
+
+Images go through `<Image />` with an explicit `width` and `height`.
+
+Pages are in `src/pages`, and shared sections are in `src/sections`.
+
+Each component gets its own `.module.css` file that holds all of its styles.
+
+Check links with `npm run linkcheck`.

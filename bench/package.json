@@ -1,0 +1,14 @@
+{
+  "name": "linejudge-bench",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node ../scripts/clean.mjs dist && esbuild src/cli.ts --bundle --packages=external --external:linejudge-core --platform=node --target=node22 --format=esm --sourcemap --outfile=dist/cli.js"
+  },
+  "dependencies": {
+    "linejudge-core": "0.1.0",
+    "zod": "4.6.7"
+  }
+}

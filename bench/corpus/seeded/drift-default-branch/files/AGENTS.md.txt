@@ -1,0 +1,5 @@
+# Payroll exports
+
+Open pull requests against `develop`.
+
+Export formats are in `formats/*.xml`.

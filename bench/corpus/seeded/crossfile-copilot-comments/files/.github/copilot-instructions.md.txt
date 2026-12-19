@@ -1,0 +1,7 @@
+# Project instructions
+
+The service is written in Rust 1.83.
+
+Do not write comments in `src/`. Reviewers remove them.
+
+Run `cargo clippy -- -D warnings`.

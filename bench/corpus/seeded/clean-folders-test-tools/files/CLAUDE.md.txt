@@ -1,0 +1,5 @@
+# Full-stack app
+
+- `web/` uses Vitest: run `npm test` in that folder.
+- `api/` uses pytest: run `poetry run pytest` in that folder.
+- `e2e/` uses Playwright and needs both servers.

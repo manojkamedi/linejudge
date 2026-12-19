@@ -1,0 +1,5 @@
+# Sensor data platform
+
+Build images with `docker build -t sensors .`
+
+Readings older than two years are archived.

@@ -1,0 +1,5 @@
+# Parking sensors
+
+Firmware in C for the STM32L4, built with `cmake --preset debug`.
+
+Allocate memory statically. `malloc` is forbidden in the firmware.

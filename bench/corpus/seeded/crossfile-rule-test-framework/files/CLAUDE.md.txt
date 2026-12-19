@@ -1,0 +1,5 @@
+# Design system
+
+- Components are in `packages/ui/src`.
+- Write unit tests with Vitest. Jest has been removed.
+- Publish with `npx changeset publish`.

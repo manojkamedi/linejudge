@@ -1,0 +1,14 @@
+{
+  "note": "a modern look is a matter of taste",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "GEMINI.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Vocabulary trainer
+
+Write commit messages in Conventional Commits format without emojis, such as `fix: handle empty deck`.
+
+Run `npm run check` before a commit.

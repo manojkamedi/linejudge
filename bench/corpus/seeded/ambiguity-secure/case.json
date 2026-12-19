@@ -1,0 +1,14 @@
+{
+  "note": "secure without a measure",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

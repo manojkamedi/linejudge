@@ -1,0 +1,9 @@
+# Cleanup rules
+
+When you find a file that nothing imports, delete it in the same change.
+
+`npx knip` lists unused files and exports.
+
+Translations are in `locales/*.json`, sorted by key.
+
+Do not delete files, including unused ones. List them in the pull request description instead.

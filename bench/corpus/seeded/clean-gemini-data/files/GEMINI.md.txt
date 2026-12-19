@@ -1,0 +1,9 @@
+# Bird counts
+
+Yearly bird counts as Parquet files.
+
+1. `python fetch.py 2026` downloads the raw files to `raw/`.
+2. `python clean.py 2026` writes `clean/2026.parquet`.
+3. `python check.py 2026` fails when a species code is unknown.
+
+Species codes come from `species.csv`. Do not edit files in `raw/`.

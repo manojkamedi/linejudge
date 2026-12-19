@@ -1,0 +1,19 @@
+{
+  "note": "two always-on Cursor rules disagree about quotes",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": ".cursor/rules/general.mdc",
+      "startLine": 6,
+      "endLine": 6,
+      "second": {
+        "file": ".cursor/rules/frontend.mdc",
+        "startLine": 6,
+        "endLine": 6
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# Conventions
+
+- Go files are indented with tabs, as `gofmt` does it.
+- TypeScript files are indented with two spaces.
+- Python files are indented with four spaces.
+- Makefiles need tabs.

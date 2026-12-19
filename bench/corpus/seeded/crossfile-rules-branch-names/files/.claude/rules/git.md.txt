@@ -1,0 +1,5 @@
+# Git
+
+Name branches `feature/<ticket>`, for example `feature/CRM-88`.
+
+Rebase on `main` before you open a pull request.

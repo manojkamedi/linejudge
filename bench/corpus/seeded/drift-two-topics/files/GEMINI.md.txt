@@ -1,0 +1,7 @@
+# Job board
+
+Run the tests with `bin/rails test`.
+
+Background jobs run on Solid Queue. Sidekiq has been removed.
+
+Salaries are shown per year.

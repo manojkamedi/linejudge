@@ -1,0 +1,14 @@
+{
+  "note": "refers to a habit that is written nowhere",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# TypeScript rules
+
+- `any` is not allowed. Use `unknown` and narrow it.
+- A missing value is always `undefined`. `null` must not appear in public types.

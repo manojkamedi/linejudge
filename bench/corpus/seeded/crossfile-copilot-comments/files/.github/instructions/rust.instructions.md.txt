@@ -1,0 +1,7 @@
+---
+applyTo: "src/**/*.rs"
+---
+
+Put a comment above every function that explains what it does.
+
+Return `anyhow::Result` from binaries and typed errors from libraries.

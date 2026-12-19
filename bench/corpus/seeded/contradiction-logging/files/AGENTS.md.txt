@@ -1,0 +1,11 @@
+# Batch jobs
+
+Log with plain `print()` calls. The scheduler captures standard output, and logging libraries are not installed.
+
+Each job is a module in `jobs/` with a `run(day: date)` function.
+
+Jobs can be repeated for the same day without duplicate rows.
+
+`print()` is not allowed in `jobs/`. Use `structlog.get_logger()` for every message.
+
+Start a job by hand with `python -m jobs.daily_sales 2026-05-01`.

@@ -1,0 +1,19 @@
+{
+  "note": "utility classes only, and a stylesheet per component",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 11,
+        "endLine": 11
+      }
+    }
+  ]
+}

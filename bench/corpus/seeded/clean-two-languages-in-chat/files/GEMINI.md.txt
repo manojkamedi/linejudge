@@ -1,0 +1,5 @@
+# Language
+
+Answer in the language of the question.
+
+Commit messages, comments and identifiers are always in English.

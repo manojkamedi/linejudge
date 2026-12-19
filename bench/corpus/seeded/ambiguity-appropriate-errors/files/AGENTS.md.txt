@@ -1,0 +1,6 @@
+# Barcode scanner
+
+- Rust 1.83, `no_std`, for the RP2040.
+- Handle errors appropriately.
+- Flash the board with `cargo run --release`.
+- The scan button is on GPIO 14.

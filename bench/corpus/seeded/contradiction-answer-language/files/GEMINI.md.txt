@@ -1,0 +1,9 @@
+# Assistentenregeln
+
+Antworte immer auf Deutsch, auch wenn die Frage auf Englisch gestellt wird.
+
+Code comments and identifiers are in English.
+
+The API documentation is built with `mkdocs build` and published from the `docs` branch.
+
+Write all answers in the chat in English, whatever language the user writes in.

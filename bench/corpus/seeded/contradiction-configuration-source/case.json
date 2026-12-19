@@ -1,0 +1,19 @@
+{
+  "note": "settings come from environment variables only, and never from them",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      }
+    }
+  ]
+}

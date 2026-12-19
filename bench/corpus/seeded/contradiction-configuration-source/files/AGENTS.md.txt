@@ -1,0 +1,11 @@
+# Notification service
+
+All settings come from environment variables. The service reads no configuration file.
+
+Deploy with `fly deploy --config fly.toml`.
+
+Templates are MJML files in `templates/`. Run `npm run mjml` after editing one.
+
+Read every setting from `config/settings.toml`. Environment variables must not be used for settings.
+
+The health check is `GET /healthz`.

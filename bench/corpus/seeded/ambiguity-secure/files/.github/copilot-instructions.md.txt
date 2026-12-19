@@ -1,0 +1,9 @@
+# Patient portal
+
+Phoenix 1.7 application.
+
+Make the application secure.
+
+Patient records are read through `Records.fetch/2`, which writes an audit entry.
+
+Run `mix test --warnings-as-errors`.

@@ -1,0 +1,5 @@
+# Desktop client
+
+The client runs in Electron with Node 20.
+
+The build scripts need Node 22. They are in `scripts/` and never ship with the client.

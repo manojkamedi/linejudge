@@ -1,0 +1,5 @@
+# Billing
+
+Access the database through Prisma models only. Hand-written SQL is not accepted here.
+
+Invoices are numbered per country, for example `DE-2026-00017`.

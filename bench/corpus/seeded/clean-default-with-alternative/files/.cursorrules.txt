@@ -1,0 +1,5 @@
+Data access for an insurance portal.
+
+Read data through the repository classes in `src/repositories`.
+Reports are the one case for raw SQL. They are in `src/reports` and use read-only connections.
+Transactions are opened in the service layer.

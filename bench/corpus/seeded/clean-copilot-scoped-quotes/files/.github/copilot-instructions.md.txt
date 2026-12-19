@@ -1,0 +1,3 @@
+# Quiz platform
+
+Use double quotes in Java and single quotes in SQL.

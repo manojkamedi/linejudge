@@ -1,0 +1,8 @@
+---
+description: Frontend rules
+alwaysApply: true
+---
+
+Strings in TypeScript files are written with double quotes.
+
+Use `next/link` for internal links.

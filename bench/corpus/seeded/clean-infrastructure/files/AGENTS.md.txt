@@ -1,0 +1,9 @@
+# Cluster configuration
+
+Kubernetes manifests, applied by Argo CD from `main`.
+
+- `base/` holds the shared manifests and `overlays/<cluster>` holds the differences.
+- Check a change with `kustomize build overlays/staging | kubeconform -strict`.
+- Every container has memory and CPU requests.
+- Image tags are digests, not `latest`.
+- Secrets are SealedSecrets. Create one with `./seal.sh <name>`.

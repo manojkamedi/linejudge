@@ -1,0 +1,7 @@
+---
+applyTo: "handlers/**/*.js"
+---
+
+Request handlers take a callback as the last argument. Do not use `async` functions in `handlers/`.
+
+Each handler has a JSON schema in `schemas/`.

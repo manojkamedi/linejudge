@@ -1,0 +1,5 @@
+# Event tickets
+
+Indent PHP code with two spaces.
+
+Run `php artisan migrate --pretend` to see the SQL first.

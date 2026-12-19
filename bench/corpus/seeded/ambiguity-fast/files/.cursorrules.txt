@@ -1,0 +1,6 @@
+Property search with Elasticsearch 8.
+
+Queries are built in `search/query.py`.
+Everything should be fast.
+Return 25 results per page.
+Run the API with `uvicorn search.main:app`.

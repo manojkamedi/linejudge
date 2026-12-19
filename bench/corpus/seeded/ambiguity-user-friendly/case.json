@@ -1,0 +1,14 @@
+{
+  "note": "user-friendly cannot be verified",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

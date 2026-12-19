@@ -1,0 +1,5 @@
+# Clinic scheduler
+
+The database is PostgreSQL 16. Use `jsonb` columns for form answers.
+
+Start all services with `docker compose up`.

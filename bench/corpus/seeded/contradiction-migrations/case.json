@@ -1,0 +1,19 @@
+{
+  "note": "edit the existing migration, and never edit an existing migration",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 11,
+        "endLine": 11
+      }
+    }
+  ]
+}

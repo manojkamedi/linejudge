@@ -1,0 +1,7 @@
+# Writing tickets
+
+A ticket says what to change and how to check it.
+
+Bad: "Improve the login page."
+
+Good: "Show the error under the password field. Check it with `cypress/login.cy.js`."

@@ -1,0 +1,19 @@
+{
+  "note": "two different indentation styles for the same files",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": ".cursorrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".cursorrules",
+        "startLine": 7,
+        "endLine": 7
+      }
+    }
+  ]
+}

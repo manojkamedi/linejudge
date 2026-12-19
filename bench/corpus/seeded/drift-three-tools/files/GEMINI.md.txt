@@ -1,0 +1,3 @@
+# Podcast player
+
+Feeds are parsed in `src/feeds/parse.ts`.

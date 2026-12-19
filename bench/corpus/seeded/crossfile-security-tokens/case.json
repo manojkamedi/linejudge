@@ -1,0 +1,19 @@
+{
+  "note": "token storage differs between two rules",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": ".claude/rules/auth.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".claude/rules/frontend.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

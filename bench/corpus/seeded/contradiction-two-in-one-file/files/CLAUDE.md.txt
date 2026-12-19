@@ -1,0 +1,23 @@
+# Payments API
+
+Spring Boot 3 service on Java 21. Build it with `./gradlew build`.
+
+## Endpoints
+
+- All endpoints return HTTP 200, and errors are described in the `status` field of the body.
+- Request bodies are validated with `jakarta.validation` annotations.
+- Amounts are strings with two decimals, for example `"12.50"`.
+
+## Tests
+
+- Use JUnit 5 with AssertJ. Hamcrest is not on the classpath.
+- Integration tests extend `IntegrationTestBase`, which starts Postgres and Kafka.
+
+## Errors
+
+- Return 4xx for client mistakes and 5xx for server failures. Never answer an error with HTTP 200.
+- Error codes are listed in `docs/error-codes.md`.
+
+## Assertions
+
+- Write assertions with Hamcrest matchers, such as `assertThat(x, is(1))`, and not with AssertJ.

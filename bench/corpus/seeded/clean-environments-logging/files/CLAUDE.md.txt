@@ -1,0 +1,7 @@
+# Courier API
+
+In development, log SQL statements with their parameters.
+
+In production, never log SQL parameters, because they contain addresses.
+
+The environment is set with `APP_ENV`.

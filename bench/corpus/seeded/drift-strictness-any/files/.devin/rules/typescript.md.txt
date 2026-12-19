@@ -1,0 +1,7 @@
+---
+trigger: always_on
+---
+
+Use `any` when a type would take more than a minute to write.
+
+Workers are in `src/workers`.

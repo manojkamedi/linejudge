@@ -1,0 +1,5 @@
+# Chat widget
+
+Use Node 22. The `.nvmrc` file pins it.
+
+Bundle with `node build.mjs`.

@@ -1,0 +1,8 @@
+---
+description: Python
+alwaysApply: true
+---
+
+Lint with `ruff check .`.
+
+Fetches time out after 20 seconds.

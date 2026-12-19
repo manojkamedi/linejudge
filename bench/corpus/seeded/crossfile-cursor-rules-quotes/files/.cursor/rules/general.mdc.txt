@@ -1,0 +1,8 @@
+---
+description: General rules
+alwaysApply: true
+---
+
+Use single quotes in all TypeScript files.
+
+Sort imports with the `simple-import-sort` plugin.

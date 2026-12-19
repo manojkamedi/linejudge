@@ -1,0 +1,10 @@
+---
+description: Documentation
+alwaysApply: true
+---
+
+The documentation is in `docs/` and is built with `mkdocs build --strict`.
+
+Everything has to be documented properly.
+
+Screenshots are PNG files with a width of 1200 pixels.

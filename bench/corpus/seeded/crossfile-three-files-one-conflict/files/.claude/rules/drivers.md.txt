@@ -1,0 +1,5 @@
+# Drivers
+
+Each driver has an `init`, a `read` and a `sleep` function.
+
+Buffers for sensor data are allocated with `malloc` in `init`.

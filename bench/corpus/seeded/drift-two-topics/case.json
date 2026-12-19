@@ -1,0 +1,30 @@
+{
+  "note": "two separate differences between the same files",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    },
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

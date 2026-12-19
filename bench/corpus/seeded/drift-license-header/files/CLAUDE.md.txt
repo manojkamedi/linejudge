@@ -1,0 +1,5 @@
+# Compression library
+
+Start each source file with the Apache-2.0 license header.
+
+Benchmarks run with `cargo bench`.

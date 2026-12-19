@@ -1,0 +1,19 @@
+{
+  "note": "only two of three files disagree",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": ".claude/rules/drivers.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

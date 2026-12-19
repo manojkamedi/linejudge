@@ -1,0 +1,9 @@
+# Home automation
+
+Scripts run on a Raspberry Pi 5 with Python 3.11.
+
+Use common sense when you change the heating logic.
+
+The heating never goes above 23 degrees. `limits.py` enforces this.
+
+Devices are listed in `devices.yaml`.

@@ -1,0 +1,9 @@
+# Merging
+
+Squash every pull request into a single commit when you merge it.
+
+The merge needs a green `build` and `e2e` check.
+
+Labels decide the version: `breaking`, `feature` or `patch`.
+
+Keep all commits of a pull request. We bisect often, so squashing is forbidden.

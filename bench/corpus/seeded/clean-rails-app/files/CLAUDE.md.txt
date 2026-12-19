@@ -1,0 +1,11 @@
+# Community garden
+
+Rails 8 with Postgres and Hotwire.
+
+Set up with `bin/setup`. Run tests with `bin/rails test`.
+
+Business rules are in `app/models`. Controllers only load records, call one model method and render.
+
+Plots are assigned by `Plot::Lottery`, which is tested with fixed seeds.
+
+Text for users is in `config/locales/en.yml` and `config/locales/nl.yml`. Add both.

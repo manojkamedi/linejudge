@@ -1,0 +1,8 @@
+{
+  "note": "the same rule twice in one file",
+  "tags": [
+    "clean",
+    "hard-negative"
+  ],
+  "labels": []
+}

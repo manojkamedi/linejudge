@@ -1,0 +1,9 @@
+---
+name: add-carrier
+description: Adds a new shipping carrier. Use when a ticket asks for a carrier that is not in internal/carriers.
+---
+
+1. Copy `internal/carriers/template` to `internal/carriers/<name>`.
+2. Fill in `rates.go` from the carrier's price list.
+3. Register the carrier in `registry.go`.
+4. Run `go test ./internal/carriers/<name>`.

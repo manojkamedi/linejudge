@@ -1,0 +1,5 @@
+# Tax calculator
+
+Run the tests with `python -m unittest discover`.
+
+Round amounts half up to two decimals.

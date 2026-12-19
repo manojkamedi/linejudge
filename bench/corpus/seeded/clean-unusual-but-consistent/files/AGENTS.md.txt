@@ -1,0 +1,9 @@
+# Crossword maker
+
+Written in OCaml 5.2, built with `dune build`.
+
+Grids are 15 by 15. Black squares are symmetric around the center.
+
+Clues are stored in `clues.sexp`. A clue never contains its answer.
+
+The solver stops after 30 seconds and prints the best grid so far.

@@ -1,0 +1,11 @@
+# Choir planner
+
+Django 5 with SQLite, hosted on one small server.
+
+Write elegant code.
+
+Rehearsals repeat weekly and can be cancelled one by one.
+
+Pay attention to the important details.
+
+Send emails through `mailer.send()`, which limits them to 30 per minute.

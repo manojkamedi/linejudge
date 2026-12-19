@@ -1,0 +1,7 @@
+# Pull requests
+
+Open the pull request as a draft while you work.
+
+Mark it as ready when `npm run verify` passes. Reviewers look at ready pull requests only.
+
+Squash when you merge into `main`. When you merge `main` into a release branch, use a merge commit.

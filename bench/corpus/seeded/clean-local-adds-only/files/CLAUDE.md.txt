@@ -1,0 +1,3 @@
+# Alarm system
+
+Build the firmware with `pio run` and upload it with `pio run -t upload`.

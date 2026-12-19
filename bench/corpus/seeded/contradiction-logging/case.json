@@ -1,0 +1,19 @@
+{
+  "note": "print is the only logging allowed, and print is banned",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Loyalty cards
+
+Write enough tests.
+
+Tests run with `dotnet test`.
+
+Points expire 24 months after the purchase.
+
+Card numbers pass the Luhn check in `CardNumber.cs`.

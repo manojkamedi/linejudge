@@ -1,0 +1,9 @@
+# Help center
+
+Articles are Markdown files in `articles/`, one per question.
+
+Write in a professional way.
+
+Titles are questions, such as "How do I change my address?"
+
+An article has at most 400 words.

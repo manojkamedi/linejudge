@@ -1,0 +1,19 @@
+{
+  "note": "callbacks required in one file, banned in the other",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".github/instructions/handlers.instructions.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

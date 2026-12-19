@@ -1,0 +1,5 @@
+# Admin console
+
+Style components with `styled-components`.
+
+Tables use the shared `DataGrid` component.

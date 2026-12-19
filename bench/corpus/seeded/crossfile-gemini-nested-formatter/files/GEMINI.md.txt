@@ -1,0 +1,5 @@
+# Research code
+
+Format every Python file in this repository with `black`.
+
+Datasets are downloaded by `scripts/fetch.py` into `data/`.

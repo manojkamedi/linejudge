@@ -1,0 +1,19 @@
+{
+  "note": "a root rule without exceptions is broken by a package file",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "AGENTS.md",
+      "startLine": 6,
+      "endLine": 6,
+      "second": {
+        "file": "services/billing/AGENTS.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

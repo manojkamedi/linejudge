@@ -1,0 +1,7 @@
+# Museum website
+
+Eleventy 3, deployed with `npm run deploy`.
+
+The design should look modern and appealing.
+
+Use the colors from `src/_data/colors.json`. Body text is 18 pixels.

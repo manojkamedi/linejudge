@@ -1,0 +1,9 @@
+# Price tags
+
+The tags are e-paper displays, updated over Bluetooth.
+
+Do it the way we usually do.
+
+An update message has at most 244 bytes.
+
+Prices change at 05:00 in the time zone of the store.

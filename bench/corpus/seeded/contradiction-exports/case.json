@@ -1,0 +1,19 @@
+{
+  "note": "default exports required, default exports banned",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": ".cursor/rules/react.mdc",
+      "startLine": 9,
+      "endLine": 9,
+      "second": {
+        "file": ".cursor/rules/react.mdc",
+        "startLine": 15,
+        "endLine": 15
+      }
+    }
+  ]
+}

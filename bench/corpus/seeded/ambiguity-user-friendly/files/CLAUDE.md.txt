@@ -1,0 +1,9 @@
+# Waste collection app
+
+Kotlin with Jetpack Compose, minimum SDK 28.
+
+Screens must be user-friendly.
+
+Reminders are sent at 18:00 on the day before the collection.
+
+Texts are in `res/values/strings.xml`.

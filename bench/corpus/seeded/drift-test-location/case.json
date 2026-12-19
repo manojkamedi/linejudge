@@ -1,0 +1,19 @@
+{
+  "note": "tests next to the code or in their own folder",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

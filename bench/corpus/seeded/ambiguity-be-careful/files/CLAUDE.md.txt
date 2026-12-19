@@ -1,0 +1,7 @@
+# Pension calculator
+
+Rates are in `rates/2026.yaml`, and each rate has a `source` link.
+
+Be careful with the calculations.
+
+Compare results with `tests/reference.csv`. A difference above 0.01 fails the test.

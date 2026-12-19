@@ -1,0 +1,19 @@
+{
+  "note": "styled-components and Tailwind for the same components",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".devin/rules/ui.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

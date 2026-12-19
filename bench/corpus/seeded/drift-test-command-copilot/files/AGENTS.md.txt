@@ -1,0 +1,5 @@
+# Tax calculator
+
+Run the tests with `make test`.
+
+Tax tables are in `data/tables/<year>.csv`.

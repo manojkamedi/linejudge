@@ -1,0 +1,5 @@
+# Payroll exports
+
+Open pull requests against `main`. The `develop` branch no longer exists.
+
+Amounts in exports have no thousands separator.

@@ -1,0 +1,19 @@
+{
+  "note": "conventional commit prefixes are required and also banned",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      }
+    }
+  ]
+}

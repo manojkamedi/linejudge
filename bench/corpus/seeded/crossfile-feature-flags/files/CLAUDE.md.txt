@@ -1,0 +1,5 @@
+# Claims portal
+
+Put every new feature behind a flag in `src/flags.ts`.
+
+The staging site is updated on each merge to `main`.

@@ -1,0 +1,14 @@
+{
+  "note": "no way to tell what good quality means here",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

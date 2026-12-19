@@ -1,0 +1,7 @@
+# Telemetry client
+
+Do not write comments in the code.
+
+Exception: files in `src/protocol` keep a comment above each constant that names the section of the protocol document.
+
+Run `npm test` before you commit.

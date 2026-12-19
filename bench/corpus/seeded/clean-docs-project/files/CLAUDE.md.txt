@@ -1,0 +1,9 @@
+# Handbook
+
+The handbook is written in AsciiDoc and built with Antora.
+
+- One sentence per line.
+- Headings are in sentence case.
+- A page starts with one sentence that says who needs it.
+- Use `you` for the reader.
+- Check spelling with `vale docs/`. New words go into `styles/vocab.txt`.

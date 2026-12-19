@@ -1,0 +1,7 @@
+# Inventory backend
+
+@docs/api-guide.md
+
+Name JSON fields in snake_case, such as `unit_price`.
+
+The OpenAPI file is `openapi/inventory.yaml`.

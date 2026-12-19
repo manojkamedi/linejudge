@@ -1,0 +1,5 @@
+# Recipe app
+
+Install dependencies with `pnpm install`.
+
+Start the app with `pnpm dev`.

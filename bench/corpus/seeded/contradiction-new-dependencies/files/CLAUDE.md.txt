@@ -1,0 +1,15 @@
+# Image pipeline
+
+## Dependencies
+
+Ask before you add any crate to `Cargo.toml`. Wait for a yes in the chat.
+
+## Build
+
+`cargo build --release` writes the binary to `target/release/imgpipe`.
+
+## Autonomy
+
+Work without interruptions. When a crate would help, add it to `Cargo.toml` right away and do not ask first.
+
+Stop only when `cargo test` fails twice for the same reason.

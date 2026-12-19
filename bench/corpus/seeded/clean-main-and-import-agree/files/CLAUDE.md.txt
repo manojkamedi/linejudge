@@ -1,0 +1,5 @@
+# Auction house
+
+@docs/testing.md
+
+Run the fast tests with `npm test`.

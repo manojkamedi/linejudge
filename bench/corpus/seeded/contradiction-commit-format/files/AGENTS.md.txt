@@ -1,0 +1,11 @@
+# Contributing
+
+Commit messages follow Conventional Commits: start with `feat:`, `fix:` or `chore:`.
+
+Branches are named `<ticket>-<short-title>`, for example `PAY-210-refund-email`.
+
+Open a pull request against `develop`. Two approvals are needed.
+
+Every commit subject starts with the Jira ticket, such as `PAY-210 Add refund email`. Do not put a type prefix in front of it.
+
+Keep the subject line under 72 characters.

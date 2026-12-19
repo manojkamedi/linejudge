@@ -1,0 +1,19 @@
+{
+  "note": "the old rules file and the new one disagree about component style",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": ".cursorrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".cursor/rules/components.mdc",
+        "startLine": 6,
+        "endLine": 6
+      }
+    }
+  ]
+}

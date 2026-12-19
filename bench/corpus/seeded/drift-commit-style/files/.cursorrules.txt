@@ -1,0 +1,5 @@
+Vocabulary trainer, SvelteKit.
+
+Commit messages start with an emoji, such as ":bug: Fix empty deck".
+
+Word lists are JSON files in `static/decks`.

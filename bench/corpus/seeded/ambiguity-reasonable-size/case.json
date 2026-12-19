@@ -1,0 +1,14 @@
+{
+  "note": "reasonable size has no number",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

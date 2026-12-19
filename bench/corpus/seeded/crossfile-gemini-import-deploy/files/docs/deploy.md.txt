@@ -1,0 +1,5 @@
+# Deploy
+
+Deploy from your own machine with `wrangler deploy`. There is no workflow for it.
+
+Roll back with `wrangler rollback`.

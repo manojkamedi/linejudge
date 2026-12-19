@@ -1,0 +1,7 @@
+# Chart library
+
+Type-check with `npm run tsc`.
+
+@docs/typescript.md
+
+Represent a missing value with `null`. Do not use `undefined` in public types.

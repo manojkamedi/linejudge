@@ -1,0 +1,5 @@
+# Whiteboard
+
+Keep shared state in Redux Toolkit slices.
+
+Shapes are drawn on a canvas by `src/render.ts`.

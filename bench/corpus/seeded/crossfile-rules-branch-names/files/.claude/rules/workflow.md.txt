@@ -1,0 +1,5 @@
+# Workflow
+
+Move the ticket to "In review" when the pull request is open.
+
+Branch names are the ticket number alone, such as `CRM-88`. Prefixes like `feature/` break the deploy script.

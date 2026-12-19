@@ -1,0 +1,1 @@
+My board is on port `COM7`, so add `--upload-port COM7` when you upload.

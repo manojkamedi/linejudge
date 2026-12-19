@@ -1,0 +1,19 @@
+{
+  "note": "the conflict sits two imports away from the main file",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "docs/data.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

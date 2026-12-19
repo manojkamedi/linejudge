@@ -1,0 +1,5 @@
+# Compression library
+
+Do not add license headers to source files. The `LICENSE` file covers all of them.
+
+Support little-endian and big-endian targets.

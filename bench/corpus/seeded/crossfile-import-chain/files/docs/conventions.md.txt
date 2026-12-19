@@ -1,0 +1,5 @@
+# Conventions
+
+Name background jobs with a verb, such as `purge` or `export`.
+
+@data.md

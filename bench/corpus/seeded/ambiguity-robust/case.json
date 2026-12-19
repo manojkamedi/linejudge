@@ -1,0 +1,14 @@
+{
+  "note": "robust and scalable are not checkable",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": ".windsurfrules",
+      "startLine": 3,
+      "endLine": 3
+    }
+  ]
+}

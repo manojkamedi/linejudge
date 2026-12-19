@@ -1,0 +1,5 @@
+# Testing
+
+Write every unit test with Jest and `@testing-library/react`.
+
+Put tests in `__tests__` next to the component.

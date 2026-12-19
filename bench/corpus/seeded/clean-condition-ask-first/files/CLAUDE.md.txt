@@ -1,0 +1,7 @@
+# Autonomy
+
+Change files in `src/` without asking.
+
+Ask before you change anything in `infra/`, because it is applied automatically after the merge.
+
+Ask before you add a dependency.

@@ -1,0 +1,5 @@
+# Email templates
+
+After each task, write a summary of at least five bullet points.
+
+Preview a template with `npm run preview -- welcome`.

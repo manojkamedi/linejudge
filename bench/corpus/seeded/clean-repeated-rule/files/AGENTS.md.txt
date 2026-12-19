@@ -1,0 +1,10 @@
+# Quick rules
+
+- Use pnpm for all package operations.
+- Node 22 is required.
+
+# Details
+
+Dependencies are installed with pnpm. The lockfile is `pnpm-lock.yaml`.
+
+Start the server with `pnpm dev`, which listens on port 4000.

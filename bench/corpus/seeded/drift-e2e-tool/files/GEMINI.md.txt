@@ -1,0 +1,5 @@
+# Learning platform
+
+Write end-to-end tests with Cypress in `cypress/e2e`.
+
+Courses are Markdown files in `courses/`.

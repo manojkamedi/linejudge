@@ -1,0 +1,5 @@
+# Seat maps
+
+Put test files next to the source file, as in `seat.test.ts`.
+
+Seat maps are SVG files.

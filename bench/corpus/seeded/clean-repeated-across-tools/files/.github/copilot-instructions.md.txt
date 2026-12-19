@@ -1,0 +1,5 @@
+# Weather station
+
+Run the tests with `cargo test`.
+
+Format with `cargo fmt`. Temperatures are in degrees Celsius.

@@ -1,0 +1,3 @@
+# Route 53 sync
+
+Run the tests with `pytest`.

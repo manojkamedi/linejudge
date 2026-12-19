@@ -1,0 +1,14 @@
+{
+  "note": "enough tests is not a number",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3
+    }
+  ]
+}

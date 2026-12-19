@@ -1,0 +1,14 @@
+{
+  "note": "common sense is not an instruction",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Date picker widget
+
+The published files are in `dist/`.
+
+`dist/` is build output. Never commit it.
+
+Run `npm run build` to create the bundle and the type declarations.
+
+Browser tests run with `npx playwright test` against the built bundle.
+
+Include the rebuilt `dist/` folder in every commit, because customers load it straight from GitHub.

@@ -1,0 +1,5 @@
+# Frontend
+
+Read the access token from `localStorage` and send it in the `Authorization` header.
+
+Show dates with `Intl.DateTimeFormat`.

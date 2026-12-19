@@ -1,0 +1,19 @@
+{
+  "note": "dependencies need approval and also do not",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 13,
+        "endLine": 13
+      }
+    }
+  ]
+}

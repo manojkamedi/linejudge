@@ -1,0 +1,20 @@
+{
+  "note": "two vague instructions in one file",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5
+    },
+    {
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 9,
+      "endLine": 9
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "note": "the line limit is 80 and also 120",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 8,
+        "endLine": 8
+      }
+    }
+  ]
+}

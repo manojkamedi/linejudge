@@ -1,0 +1,19 @@
+{
+  "note": "must run on 3.9, but must use a feature from 3.10",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 7,
+        "endLine": 7
+      }
+    }
+  ]
+}

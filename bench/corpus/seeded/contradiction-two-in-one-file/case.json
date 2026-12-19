@@ -1,0 +1,30 @@
+{
+  "note": "two separate contradictions in a longer file",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 7,
+      "endLine": 7,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 18,
+        "endLine": 18
+      }
+    },
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 13,
+      "endLine": 13,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 23,
+        "endLine": 23
+      }
+    }
+  ]
+}

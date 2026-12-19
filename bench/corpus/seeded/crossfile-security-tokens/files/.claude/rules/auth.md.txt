@@ -1,0 +1,5 @@
+# Authentication
+
+Keep the access token in an `HttpOnly` cookie. JavaScript must never be able to read it.
+
+Sessions end after 30 minutes.

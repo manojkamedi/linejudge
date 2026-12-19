@@ -1,0 +1,14 @@
+{
+  "note": "appropriate error handling is not defined",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 4,
+      "endLine": 4
+    }
+  ]
+}

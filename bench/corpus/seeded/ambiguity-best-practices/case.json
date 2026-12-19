@@ -1,0 +1,14 @@
+{
+  "note": "which best practices is left open",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": ".devin/rules/terraform.md",
+      "startLine": 7,
+      "endLine": 7
+    }
+  ]
+}

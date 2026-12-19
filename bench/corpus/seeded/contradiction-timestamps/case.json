@@ -1,0 +1,19 @@
+{
+  "note": "store timestamps in UTC and in server time",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": ".windsurfrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".windsurfrules",
+        "startLine": 9,
+        "endLine": 9
+      }
+    }
+  ]
+}

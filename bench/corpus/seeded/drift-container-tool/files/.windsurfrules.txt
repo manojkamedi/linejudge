@@ -1,0 +1,5 @@
+Sensor data platform in Go.
+
+Build images with `podman build`. Docker is not installed on the build machines.
+
+Data arrives over MQTT.

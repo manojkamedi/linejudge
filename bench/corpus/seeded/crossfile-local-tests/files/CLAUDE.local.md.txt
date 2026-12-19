@@ -1,0 +1,3 @@
+Never run the tests yourself. I run `pytest` in a second terminal.
+
+My map tiles come from `http://localhost:8070`.

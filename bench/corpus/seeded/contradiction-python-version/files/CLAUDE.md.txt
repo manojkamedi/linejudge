@@ -1,0 +1,8 @@
+# Log shipper
+
+The agent runs on customer servers with Python 3.9, and it must start there without changes.
+
+- Install the development tools with `pip install -r requirements-dev.txt`.
+- The configuration file is `/etc/logship/config.ini`.
+- Branch on message types with a `match` statement, never with `if`/`elif`.
+- Unit tests run with `pytest tests/unit`.

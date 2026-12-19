@@ -1,0 +1,8 @@
+# Monorepo guide
+
+1. Install with `pnpm install --frozen-lockfile`.
+2. Before every commit, run the full test suite with `pnpm test --recursive`.
+3. Add a changeset with `pnpm changeset` when a public package changes.
+4. Packages are in `packages/`, apps are in `apps/`.
+
+The full suite takes 50 minutes, so never run it on your machine. Run only the tests of the package you changed and leave the rest to CI.

@@ -8,14 +8,20 @@
   },
   "workspaces": [
     "packages/core",
-    "packages/cli"
+    "packages/cli",
+    "bench"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "node scripts/test.mjs"
+    "test": "node scripts/test.mjs",
+    "bench": "npm run build --silent && node bench/dist/cli.js seeded",
+    "bench:real": "npm run build --silent && node bench/dist/cli.js real",
+    "bench:marks": "npm run build --silent && node bench/dist/cli.js marks",
+    "bench:table": "npm run build --silent && node bench/dist/cli.js table && npm run build --silent",
+    "bench:check": "npm run build --silent && node bench/dist/cli.js table --check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

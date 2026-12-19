@@ -1,0 +1,19 @@
+{
+  "note": "license header required and banned",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

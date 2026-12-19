@@ -1,0 +1,8 @@
+# Go conventions
+
+- Format with `gofmt`.
+- Wrap every returned error with `fmt.Errorf("<operation>: %w", err)`.
+- Exported functions have a comment that starts with the function name.
+- Pass `context.Context` as the first argument.
+- Return errors exactly as you received them. Adding text to an error breaks the retry logic in `internal/queue`.
+- Integration tests carry the build tag `integration`.

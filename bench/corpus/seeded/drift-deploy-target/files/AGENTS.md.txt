@@ -1,0 +1,5 @@
+# Voting tool
+
+Production runs on AWS ECS. Deploy with `./deploy/ecs.sh`.
+
+Votes are anonymous. Do not log IP addresses.

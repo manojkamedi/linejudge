@@ -1,0 +1,16 @@
+# Feature flags SDK
+
+## Code style
+
+- Use absolute imports only, starting with `flagkit.`. Relative imports are rejected by review.
+- Data classes are frozen: `@dataclass(frozen=True, slots=True)`.
+
+## Layout
+
+- `flagkit/client.py` holds the public client.
+- `flagkit/eval/` holds the rule engine.
+- Modules in the same package import each other with a leading dot, as in `from .rules import Rule`.
+
+## Tests
+
+`tox -e py312` runs the suite with coverage.

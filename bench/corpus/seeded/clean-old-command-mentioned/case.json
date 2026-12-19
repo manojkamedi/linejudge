@@ -1,0 +1,8 @@
+{
+  "note": "an outdated command is named only to rule it out",
+  "tags": [
+    "clean",
+    "hard-negative"
+  ],
+  "labels": []
+}

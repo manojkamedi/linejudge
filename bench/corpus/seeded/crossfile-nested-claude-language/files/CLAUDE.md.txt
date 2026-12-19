@@ -1,0 +1,5 @@
+# Tools monorepo
+
+All code in this repository is TypeScript. JavaScript files are not accepted in any folder.
+
+Build everything with `npx turbo build`.

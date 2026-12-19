@@ -1,0 +1,11 @@
+Warehouse scheduling app, Django 5 with MySQL.
+
+Store all timestamps in UTC and convert them when they are shown.
+
+Views are class-based and live in `<app>/views.py`.
+
+Permissions are checked with `PermissionRequiredMixin`.
+
+Save every timestamp in the local time of the Chicago server, because the reports read the column directly.
+
+Run `python manage.py check --deploy` before a release.

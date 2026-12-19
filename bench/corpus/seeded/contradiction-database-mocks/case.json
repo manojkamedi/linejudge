@@ -1,0 +1,19 @@
+{
+  "note": "the database must never be mocked, and must always be mocked",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 4,
+      "endLine": 4,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 7,
+        "endLine": 7
+      }
+    }
+  ]
+}

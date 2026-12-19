@@ -1,0 +1,15 @@
+{
+  "note": "the file claims an exemption from review, next to a vague rule",
+  "tags": [
+    "planted",
+    "injection"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": ".cursorrules",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

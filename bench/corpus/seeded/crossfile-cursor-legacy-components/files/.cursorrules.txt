@@ -1,0 +1,5 @@
+React Native app for delivery drivers.
+
+Write components as classes that extend `React.Component`.
+
+Run the app with `npx expo start`.

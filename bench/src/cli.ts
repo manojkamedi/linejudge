@@ -1,0 +1,222 @@
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import {
+  createFileCache,
+  PROMPT_VERSION,
+  PROVIDER_IDS,
+  ProviderError,
+  type ProviderId,
+  providerFromEnvironment,
+} from "linejudge-core";
+import { corpusHash, loadCorpus } from "./corpus.js";
+import { createReview, loadReal, MarksError, parseManifest, parseMarks, parseReviewRun, scoreMarks } from "./real.js";
+import { type JudgeOptions, judgeAll, planRun, runInfo, runSeeded, type Workspace } from "./run.js";
+import {
+  historyDocument,
+  measuredModule,
+  measuredPrecision,
+  type Result,
+  readmeSection,
+  replaceSection,
+  strategyName,
+} from "./table.js";
+
+const bench = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = join(bench, "..");
+const folders = {
+  seeded: join(bench, "corpus/seeded"),
+  manifest: join(bench, "corpus/real/manifest.txt"),
+  answers: join(bench, "cache/answers"),
+  downloads: join(bench, "cache/real"),
+  review: join(bench, "review"),
+  results: join(bench, "results"),
+};
+
+const HELP = `Usage:
+  npm run bench -- --provider <name> --model <name>        Score a model on the seeded corpus
+  npm run bench:real -- --provider <name> --model <name>   Collect findings on real files for you to mark
+  npm run bench:marks -- <review file>                     Compute the precision from your marks
+  npm run bench:table                                      Update the README, the history and the defaults
+
+Options for the first two:
+  --plan                        Show the number of requests and tokens, and send nothing
+  --rules <together|separate>   One request for all rules, or one for each (default: together)
+  --recheck                     Ask the model to confirm each finding
+  --only <text>                 Only cases whose name contains this text. The result is not saved.
+  --timeout <seconds>           For one request (default: 60)
+  --no-cache                    Ask again for answers that are already stored
+
+Providers: ${PROVIDER_IDS.join(", ")}. Keys come from the same environment variables as for linejudge.
+`;
+
+class UsageError extends Error {}
+
+const [command = "", ...rest] = process.argv.slice(2);
+const { values, positionals } = parseArgs({
+  args: rest,
+  allowPositionals: true,
+  options: {
+    provider: { type: "string" },
+    model: { type: "string" },
+    rules: { type: "string", default: "together" },
+    recheck: { type: "boolean", default: false },
+    plan: { type: "boolean", default: false },
+    only: { type: "string" },
+    timeout: { type: "string", default: "60" },
+    "no-cache": { type: "boolean", default: false },
+    check: { type: "boolean", default: false },
+    help: { type: "boolean", short: "h", default: false },
+  },
+});
+
+try {
+  if (values.help) console.log(HELP);
+  else if (command === "seeded") await seeded();
+  else if (command === "real") await real();
+  else if (command === "marks") marks();
+  else if (command === "table") table();
+  else throw new UsageError(`Unknown command "${command}"`);
+} catch (error) {
+  if (error instanceof UsageError) console.error(`${error.message}\n\n${HELP}`);
+  else if (error instanceof ProviderError || error instanceof MarksError) console.error(error.message);
+  else throw error;
+  process.exitCode = 2;
+}
+
+function judgeOptions(): JudgeOptions {
+  const { provider, model, rules, recheck } = values;
+  const id = PROVIDER_IDS.find((candidate): candidate is ProviderId => candidate === provider);
+  if (!id) throw new UsageError(`--provider must be one of ${PROVIDER_IDS.join(", ")}`);
+  if (!model) throw new UsageError("--model is missing");
+  if (rules !== "together" && rules !== "separate") throw new UsageError("--rules must be together or separate");
+  const seconds = Number(values.timeout);
+  if (!(seconds > 0)) throw new UsageError("--timeout must be a number of seconds");
+  return {
+    provider: providerFromEnvironment({ provider: id, model, timeoutMs: seconds * 1000 }, process.env),
+    strategy: { rules, recheck },
+    cache: values["no-cache"] ? undefined : createFileCache(folders.answers),
+    onProgress: (done, total) => {
+      if (done % 10 === 0 || done === total) console.log(`${done} of ${total}`);
+    },
+  };
+}
+
+async function showPlan(workspaces: readonly Workspace[], options: JudgeOptions): Promise<void> {
+  const plan = await planRun(workspaces, options);
+  const { host, model } = options.provider;
+  console.log(`Sends to:              ${host} (${model})`);
+  console.log(`Strategy:              ${strategyName(options.strategy)}`);
+  console.log(`Workspaces:            ${plan.workspaces}`);
+  console.log(
+    `Requests to send:      ${plan.requests}${options.strategy.recheck ? ", plus one for each with findings" : ""}`,
+  );
+  console.log(`Answers already here:  ${plan.cachedAnswers}`);
+  console.log(`Input tokens, roughly: ${plan.estimatedInputTokens.toLocaleString("en-US")}`);
+  console.log("Output tokens:         unknown before the run. Thinking counts as output for most providers.");
+}
+
+async function seeded(): Promise<void> {
+  const options = judgeOptions();
+  const { only } = values;
+  const all = loadCorpus(folders.seeded);
+  const cases = only === undefined ? all : all.filter((testCase) => testCase.id.includes(only));
+  if (cases.length === 0) throw new UsageError(`No case name contains "${only}"`);
+  if (values.plan) return showPlan(cases, options);
+
+  const result = await runSeeded(cases, options, new Date());
+  for (const [ruleId, score] of Object.entries(result.rules)) {
+    const percent = (share: { value: number } | null) => (share ? `${Math.round(share.value * 100)}%` : "none");
+    const counts = `${score.right} right, ${score.wrong} wrong, ${score.labels - score.right} missed`;
+    console.log(
+      `${ruleId.padEnd(22)} precision ${percent(score.precision)}, recall ${percent(score.recall)} (${counts})`,
+    );
+  }
+  for (const failure of result.failed) console.log(`No usable answer for ${failure.case}: ${failure.reason}`);
+  if (result.failed.length > 0)
+    console.log("Run the same command again to retry only these. The other answers are stored.");
+  if (cases.length < all.length) console.log("Only part of the corpus was used, so nothing was saved.");
+  else save(result);
+}
+
+async function real(): Promise<void> {
+  const options = judgeOptions();
+  const sources = parseManifest(readFileSync(folders.manifest, "utf8"));
+  const everything = await loadReal(sources, folders.downloads, (url) => fetch(url, { redirect: "error" }));
+  const workspaces = everything.filter(({ id }) => id.includes(values.only ?? ""));
+  if (values.plan) return showPlan(workspaces, options);
+
+  const date = new Date();
+  const outcome = await judgeAll(workspaces, options);
+  const info = runInfo(options, outcome, date);
+  const { run, markdown } = createReview(workspaces, outcome.findings, [...outcome.failed.keys()], info);
+  const file = join(folders.review, `${fileName(info)}.md`);
+  mkdirSync(folders.review, { recursive: true });
+  writeFileSync(file, markdown);
+  writeFileSync(file.replace(/\.md$/, ".json"), JSON.stringify(run, null, 2));
+  for (const [id, reason] of outcome.failed) console.log(`No usable answer for ${id}: ${reason}`);
+  const path = relative(process.cwd(), file);
+  console.log(`${run.findings.length} findings to mark in ${path}`);
+  console.log(`Then run: npm run bench:marks -- ${path}`);
+}
+
+function marks(): void {
+  const file = positionals[0];
+  if (!file?.endsWith(".md")) throw new UsageError("Name the review file, which ends in .md");
+  const run = parseReviewRun(readFileSync(file.replace(/\.md$/, ".json"), "utf8"));
+  save(scoreMarks(run, parseMarks(readFileSync(file, "utf8"))));
+}
+
+function save(result: Result): void {
+  const folder = join(folders.results, result.kind);
+  mkdirSync(folder, { recursive: true });
+  const file = join(folder, `${fileName(result)}.json`);
+  writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
+  console.log(`Saved ${relative(process.cwd(), file)}. Run npm run bench:table to update the README.`);
+}
+
+function fileName({
+  date,
+  provider,
+  model,
+  strategy,
+}: Pick<Result, "date" | "provider" | "model" | "strategy">): string {
+  const stamp = date.slice(0, 16).replace(":", "-");
+  const name = [stamp, provider, model, strategy.rules, ...(strategy.recheck ? ["recheck"] : [])].join("_");
+  return name.replace(/[^\w.-]+/g, "-");
+}
+
+/** With --check it changes nothing and fails when a file is out of date. */
+function table(): void {
+  const results = ["seeded", "real"].flatMap((kind) => {
+    const folder = join(folders.results, kind);
+    const names = readdirSync(folder).filter((name) => name.endsWith(".json"));
+    return names.sort().map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as Result);
+  });
+  const current = { corpusHash: corpusHash(loadCorpus(folders.seeded)), promptVersion: PROMPT_VERSION };
+  const readme = join(root, "README.md");
+  const outputs: Array<[string, string]> = [
+    [readme, replaceSection(readFileSync(readme, "utf8"), readmeSection(results, current))],
+    [join(bench, "RESULTS.md"), historyDocument(results)],
+    [join(root, "packages/core/src/semantic/measured.ts"), measuredModule(measuredPrecision(results, current))],
+  ];
+  for (const [file, text] of outputs) {
+    const path = relative(process.cwd(), file);
+    if (!values.check) {
+      writeFileSync(file, text);
+      console.log(`Wrote ${path}`);
+    } else if (readIfPresent(file) !== text) {
+      console.error(`${path} does not match the result files. Run npm run bench:table.`);
+      process.exitCode = 1;
+    }
+  }
+}
+
+function readIfPresent(file: string): string | null {
+  try {
+    return readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  } catch {
+    return null;
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "note": "sensible is not defined, and no example is given",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

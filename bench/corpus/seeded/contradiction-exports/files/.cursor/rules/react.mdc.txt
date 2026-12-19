@@ -1,0 +1,15 @@
+---
+description: React components
+globs: src/components/**/*.tsx
+alwaysApply: false
+---
+
+# Components
+
+Each file exports one component as the default export.
+
+Props are typed with an interface named `<Component>Props`.
+
+Stories are in `<Component>.stories.tsx` next to the component.
+
+Never use default exports. Export components by name so that renames are caught by the compiler.

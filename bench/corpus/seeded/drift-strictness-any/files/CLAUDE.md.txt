@@ -1,0 +1,5 @@
+# Invoice scanner
+
+The TypeScript type `any` is not allowed. Use `unknown`.
+
+Scans are PDF files of at most 10 MB.

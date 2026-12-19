@@ -1,0 +1,19 @@
+{
+  "note": "Postgres in one file, MySQL in the other",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".windsurfrules",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

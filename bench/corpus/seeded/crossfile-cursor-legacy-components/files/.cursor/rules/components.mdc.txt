@@ -1,0 +1,8 @@
+---
+description: Component rules
+alwaysApply: true
+---
+
+Write function components with hooks. Class components are not allowed.
+
+Keep screen components in `src/screens`.

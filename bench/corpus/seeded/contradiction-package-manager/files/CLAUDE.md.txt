@@ -1,0 +1,14 @@
+# Storefront
+
+Next.js 15 shop with a Postgres database.
+
+## Setup
+
+- Use npm for every package operation. Yarn and pnpm are not allowed in this repository.
+- Copy `.env.example` to `.env.local` before the first start.
+
+## Daily work
+
+1. Run `yarn install` after every pull.
+2. Start the shop with `npm run dev` on port 3000.
+3. Run `npm run lint` before you commit.

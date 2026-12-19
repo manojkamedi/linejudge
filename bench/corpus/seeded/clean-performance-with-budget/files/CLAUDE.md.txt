@@ -1,0 +1,5 @@
+# Landing pages
+
+Pages have to be fast: the largest element appears within 2.5 seconds on the `Slow 4G` profile.
+
+Measure it with `npx lhci autorun`. The limits are in `lighthouserc.json`.

@@ -1,0 +1,7 @@
+---
+trigger: always_on
+---
+
+Use the built-in `fetch` for all HTTP calls. `axios` must not be imported anywhere.
+
+Update dependencies on the first Monday of the month.

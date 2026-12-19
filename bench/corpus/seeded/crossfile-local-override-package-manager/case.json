@@ -1,0 +1,19 @@
+{
+  "note": "project file requires pnpm, local file requires npm",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.local.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

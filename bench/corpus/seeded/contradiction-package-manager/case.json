@@ -1,0 +1,19 @@
+{
+  "note": "npm is required, then yarn is the install step",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 7,
+      "endLine": 7,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 12,
+        "endLine": 12
+      }
+    }
+  ]
+}

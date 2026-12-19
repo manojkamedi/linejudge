@@ -1,0 +1,7 @@
+---
+description: Browser code
+globs: web/**/*.ts
+alwaysApply: false
+---
+
+Use `console.error` for logging in the browser. Other console methods are removed by the build.

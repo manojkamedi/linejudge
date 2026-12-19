@@ -1,0 +1,9 @@
+# Translation memory
+
+Run `go vet ./...` and `go test ./...` before you commit.
+
+Refactor when necessary.
+
+Segments are compared after Unicode NFC normalization.
+
+The file format is TMX 1.4.

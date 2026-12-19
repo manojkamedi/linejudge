@@ -1,0 +1,19 @@
+{
+  "note": "general instructions and scoped instructions disagree about comments",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": ".github/instructions/rust.instructions.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+# Ferry timetable
+
+Build with `npm run build`. The output goes to `public/`.
+
+Make sure the code is of good quality.
+
+Times are shown in the local time of the departure port.

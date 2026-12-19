@@ -1,0 +1,5 @@
+# Event tickets
+
+PHP 8.3 with Laravel 11. Indent with four spaces.
+
+Queue jobs are in `app/Jobs`.

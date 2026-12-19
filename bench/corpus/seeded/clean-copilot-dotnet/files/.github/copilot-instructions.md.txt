@@ -1,0 +1,9 @@
+# Fleet manager
+
+ASP.NET Core 9 API with Entity Framework Core.
+
+- Endpoints are minimal APIs in `Endpoints/`.
+- A handler returns `TypedResults`.
+- Create a migration with `dotnet ef migrations add <Name>`.
+- Tests use xUnit and `WebApplicationFactory`.
+- Distances are stored in meters.

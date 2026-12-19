@@ -1,0 +1,14 @@
+{
+  "note": "fast without a number or a method",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": ".cursorrules",
+      "startLine": 4,
+      "endLine": 4
+    }
+  ]
+}

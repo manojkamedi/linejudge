@@ -1,0 +1,9 @@
+# Solar forecast
+
+Python 3.12 with `numpy` and `xarray`.
+
+Use sensible names.
+
+Arrays have the dimensions `time`, `lat` and `lon`, in this order.
+
+Energy is in kilowatt hours.

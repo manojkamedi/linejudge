@@ -1,0 +1,7 @@
+# Angular migration
+
+New components are standalone and use signals.
+
+Existing components in `src/legacy` keep their NgModules until the migration reaches them. Do not convert them in other pull requests.
+
+The order of the migration is in `docs/migration.md`.

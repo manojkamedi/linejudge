@@ -1,0 +1,19 @@
+{
+  "note": "two Claude rules define different branch names",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": ".claude/rules/git.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".claude/rules/workflow.md",
+        "startLine": 5,
+        "endLine": 5
+      }
+    }
+  ]
+}

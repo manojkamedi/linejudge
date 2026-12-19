@@ -1,0 +1,5 @@
+Online whiteboard with React 19.
+
+Shared state lives in Zustand stores. Redux is not used.
+
+Undo steps are stored as patches.

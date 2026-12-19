@@ -1,0 +1,19 @@
+{
+  "note": "errors must be wrapped and must be returned unchanged",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 4,
+      "endLine": 4,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 7,
+        "endLine": 7
+      }
+    }
+  ]
+}

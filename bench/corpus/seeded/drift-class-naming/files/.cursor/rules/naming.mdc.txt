@@ -1,0 +1,8 @@
+---
+description: Naming
+alwaysApply: true
+---
+
+Name component files in kebab-case, such as `user-card.tsx`.
+
+Hooks start with `use`.

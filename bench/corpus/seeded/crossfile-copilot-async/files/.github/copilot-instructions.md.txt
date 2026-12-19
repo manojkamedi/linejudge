@@ -1,0 +1,5 @@
+# Node 20 gateway
+
+Use `async`/`await` for all asynchronous code. Callbacks are not allowed.
+
+Start the gateway with `node server.js`.

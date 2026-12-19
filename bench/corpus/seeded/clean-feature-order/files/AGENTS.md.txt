@@ -1,0 +1,8 @@
+# New endpoint
+
+1. Write the request and response types in `api/types.ts`.
+2. Write a failing test in `api/tests`.
+3. Write the handler until the test passes.
+4. Add the endpoint to `openapi.yaml`.
+
+Do not write the handler before the test.

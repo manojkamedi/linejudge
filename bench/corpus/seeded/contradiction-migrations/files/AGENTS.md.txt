@@ -1,0 +1,13 @@
+# Database
+
+Migrations are in `db/migrate` and run with `bin/rails db:migrate`.
+
+When a column changes, edit the migration that created the table. Do not add a second migration for the same table.
+
+Every foreign key has an index.
+
+Money is stored in integer cents.
+
+Existing migration files are frozen. Each schema change goes into a new migration file.
+
+Seeds are in `db/seeds.rb` and can be run repeatedly.

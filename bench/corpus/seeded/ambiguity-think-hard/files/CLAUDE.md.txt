@@ -1,0 +1,9 @@
+# Chess trainer
+
+The engine is Stockfish 17, started by `engine/start.sh`.
+
+Think things through and do a great job.
+
+Positions are stored as FEN strings.
+
+Puzzles are rated between 600 and 2800.

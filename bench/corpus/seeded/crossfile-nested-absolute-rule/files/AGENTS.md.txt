@@ -1,0 +1,6 @@
+# Platform monorepo
+
+These rules hold in every package, without exception:
+
+- Node 22, TypeScript in strict mode.
+- No package may use an ORM. Write SQL by hand with `postgres.js`.

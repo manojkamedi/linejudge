@@ -1,0 +1,14 @@
+{
+  "note": "unnecessary complexity is in the eye of the reader",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

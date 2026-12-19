@@ -1,0 +1,7 @@
+---
+description: API code
+globs: server/**/*.ts
+alwaysApply: false
+---
+
+Use `pino` for logging in the server.

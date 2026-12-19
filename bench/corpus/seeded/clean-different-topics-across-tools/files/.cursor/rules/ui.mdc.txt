@@ -1,0 +1,7 @@
+---
+description: UI
+globs: web/**/*.tsx
+alwaysApply: false
+---
+
+The web client uses React 19 and the components in `web/ui`.

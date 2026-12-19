@@ -1,0 +1,19 @@
+{
+  "note": "AGENTS.md and its import disagree on null and undefined",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "AGENTS.md",
+      "startLine": 7,
+      "endLine": 7,
+      "second": {
+        "file": "docs/typescript.md",
+        "startLine": 4,
+        "endLine": 4
+      }
+    }
+  ]
+}

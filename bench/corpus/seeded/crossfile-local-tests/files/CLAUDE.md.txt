@@ -1,0 +1,5 @@
+# Route planner
+
+Run `poetry run pytest` after each code change, before you answer.
+
+Map data is cached in `~/.cache/routes`.

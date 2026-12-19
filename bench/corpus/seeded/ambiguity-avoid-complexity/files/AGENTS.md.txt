@@ -1,0 +1,9 @@
+# Map tiles
+
+Tiles are created with `tippecanoe` from GeoJSON files.
+
+Avoid unnecessary complexity.
+
+Zoom levels go from 4 to 14.
+
+Upload with `aws s3 sync tiles/ s3://tiles-prod/ --delete`.

@@ -1,0 +1,5 @@
+# Experiments
+
+Format Python files with `yapf`. Running `black` on them is not allowed.
+
+Each experiment has a `config.yaml` with a fixed `seed`.

@@ -1,0 +1,5 @@
+Podcast player, React with Vite.
+
+Format code with Biome: `npx biome format --write .`
+
+The player keeps its position per episode.

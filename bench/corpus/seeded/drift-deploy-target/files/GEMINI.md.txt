@@ -1,0 +1,5 @@
+# Voting tool
+
+Deploy production to Google Cloud Run with `gcloud run deploy voting`.
+
+A poll has at most 20 options.

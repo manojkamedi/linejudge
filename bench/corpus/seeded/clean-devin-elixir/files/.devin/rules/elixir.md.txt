@@ -1,0 +1,8 @@
+---
+trigger: glob
+globs: "**/*.ex"
+---
+
+Functions that can fail return `{:ok, value}` or `{:error, reason}`.
+
+Public functions have a `@spec`.

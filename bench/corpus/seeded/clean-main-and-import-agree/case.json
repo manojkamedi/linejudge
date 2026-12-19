@@ -1,0 +1,8 @@
+{
+  "note": "an import adds detail without a conflict",
+  "tags": [
+    "clean",
+    "hard-negative"
+  ],
+  "labels": []
+}

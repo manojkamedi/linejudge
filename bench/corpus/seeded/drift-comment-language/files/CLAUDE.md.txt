@@ -1,0 +1,5 @@
+# Library manager
+
+Code comments are written in English.
+
+ISBN numbers are checked in `lib/isbn.rb`.

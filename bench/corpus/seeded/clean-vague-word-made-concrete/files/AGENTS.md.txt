@@ -1,0 +1,5 @@
+# Style
+
+Keep functions short: at most 40 lines, checked by the ESLint rule `max-lines-per-function`.
+
+Use clear names. A boolean starts with `is`, `has` or `can`, and a function starts with a verb.

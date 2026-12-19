@@ -1,0 +1,5 @@
+# Testing
+
+`npm test` runs the unit tests, which take about 20 seconds.
+
+`npm run test:bids` replays a recorded auction and takes six minutes. Run it when you change `src/bids`.

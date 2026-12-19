@@ -1,0 +1,14 @@
+{
+  "note": "being careful cannot be checked",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5
+    }
+  ]
+}

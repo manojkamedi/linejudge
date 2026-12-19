@@ -1,0 +1,19 @@
+{
+  "note": "run the whole suite before each commit, never run it locally",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 4,
+      "endLine": 4,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 8,
+        "endLine": 8
+      }
+    }
+  ]
+}

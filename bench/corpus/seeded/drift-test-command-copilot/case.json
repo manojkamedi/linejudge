@@ -1,0 +1,19 @@
+{
+  "note": "two different test commands",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

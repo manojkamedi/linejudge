@@ -1,0 +1,5 @@
+# API guide
+
+Every list endpoint is paged with `limit` and `cursor`.
+
+JSON field names are camelCase, such as `unitPrice`. Snake case is rejected by the contract tests.

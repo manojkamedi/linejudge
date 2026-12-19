@@ -1,0 +1,5 @@
+# Data handling
+
+Survey answers must never be deleted. The audit needs all of them.
+
+Exports are CSV files with a header row.

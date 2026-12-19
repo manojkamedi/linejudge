@@ -1,0 +1,11 @@
+---
+description: Unity game code
+globs: Assets/Scripts/**/*.cs
+alwaysApply: false
+---
+
+- Unity 6, C# 9.
+- Private fields start with an underscore, such as `_speed`.
+- Show private fields in the inspector with `[SerializeField]`.
+- Do not call `GameObject.Find` in `Update`. Cache the reference in `Awake`.
+- Player settings are ScriptableObjects in `Assets/Settings`.

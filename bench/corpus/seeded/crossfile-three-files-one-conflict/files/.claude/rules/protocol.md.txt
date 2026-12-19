@@ -1,0 +1,3 @@
+# Radio protocol
+
+Messages are at most 48 bytes long and end with a CRC-16.

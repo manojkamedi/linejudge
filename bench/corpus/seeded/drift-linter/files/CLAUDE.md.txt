@@ -1,0 +1,5 @@
+# Crawler
+
+Lint with `flake8`, configured in `.flake8`.
+
+Respect `robots.txt` in every fetch.

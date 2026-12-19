@@ -1,0 +1,5 @@
+# Setup
+
+Install with `uv sync`. Older guides mention `pip install -r requirements.txt`. That file is gone, so ignore them.
+
+Run the app with `uv run flask --app shop run`.

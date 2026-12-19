@@ -1,0 +1,7 @@
+# Releases
+
+Never push to `main`. Open a pull request.
+
+The only exception is a hotfix for an outage: push it to `main` and open a pull request for the same commit afterwards.
+
+Releases are tagged `v<major>.<minor>.<patch>`.

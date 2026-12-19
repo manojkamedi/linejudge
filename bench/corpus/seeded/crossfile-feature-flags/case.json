@@ -1,0 +1,19 @@
+{
+  "note": "new features must be behind a flag, and flags are banned",
+  "tags": [
+    "planted"
+  ],
+  "labels": [
+    {
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".claude/rules/simplicity.md",
+        "startLine": 3,
+        "endLine": 3
+      }
+    }
+  ]
+}

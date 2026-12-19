@@ -1,0 +1,34 @@
+# Restaurant orders
+
+TypeScript monorepo for ordering at the table.
+
+## Packages
+
+- `apps/guest` is the web app for guests.
+- `apps/kitchen` is the screen in the kitchen.
+- `packages/orders` has the order logic without any framework.
+- `packages/printer` talks to the receipt printer.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Starts both apps with a local database |
+| `pnpm test` | Runs all unit tests |
+| `pnpm db:reset` | Deletes the local database and loads the sample menu |
+
+## Orders
+
+- An order moves from `open` to `sent`, `cooked` and `paid`. The steps are in `packages/orders/src/state.ts`.
+- A sent order cannot be changed. Create a second order for the same table.
+- Prices include tax. The tax rate is stored with each order line.
+
+## Kitchen screen
+
+- The screen refreshes over server-sent events.
+- An order turns red after 15 minutes.
+
+## Printer
+
+- The printer accepts code page 858. Other characters are replaced in `encode.ts`.
+- Tests use the fake printer in `packages/printer/test/fake.ts`.
