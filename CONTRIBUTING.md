@@ -29,8 +29,11 @@ npm test
 
 ## Add or correct a file convention
 
-Everything about a tool's files is in `packages/core/src/kinds.ts`: names, frontmatter, imports and limits.
-Change it there and add the official source with today's date to `docs/SOURCES.md`.
+How linejudge treats a tool's files is in `packages/core/src/kinds.ts`: names, frontmatter, imports and limits.
+
+1. Change it there, and add the official source with today's date to `docs/SOURCES.md`.
+2. For a new file name, also add it to the table in `docs/REFERENCE.md`, and to `activationEvents` in
+   `packages/vscode/package.json`, so that the extension starts when such a file is there. A test compares them.
 
 ## Add an offline rule
 
@@ -40,14 +43,18 @@ Offline rules are few and exact. Schema checks for hooks, MCP and settings files
 1. Add the rule to `STATIC_RULES` in `packages/core/src/rules.ts`.
 2. Write the check in `file-rules.ts`, or in `import-rules.ts` when it follows imports.
 3. Test what it reports, and above all what it must not report.
-4. Add a page in `docs/rules`. A test fails when a rule has no page.
+4. Add a page in `docs/rules` and a row in the README. Tests fail when one of them is missing.
 
 ## Add a model rule
 
 1. Add it to `SEMANTIC_RULES` in `packages/core/src/semantic/rules.ts` and raise `PROMPT_VERSION`.
 2. Add at least 20 planted cases and some that only look like the problem.
 3. Add the rule to `BENCHMARKED_RULES` in `bench/src/run.ts`.
-4. Add a page in `docs/rules`.
+4. Add a page in `docs/rules` and a row in the README.
+
+Steps 1 and 2 make the published results outdated, because they belong to one prompt and one set of cases. The step
+"The results table matches the result files" of your pull request then fails. That is expected: the maintainer
+measures the models again before the change is merged.
 
 A model rule is on by default only for models that reach 80% precision. Nobody sets that by hand.
 

@@ -61,8 +61,9 @@ code --install-extension packages/vscode/linejudge.vsix
 ```
 
 It needs VS Code 1.128 or later. Cursor and Devin Desktop are based on VS Code and should run it too, but nobody has
-tried that yet. For model checks it uses the language models of your editor or a service with your own API key, and
-it asks before it sends anything. See [its README](packages/vscode/README.md).
+tried that yet. For model checks it uses the language models of your editor or a service with your own API key. It
+asks before it sends anything to a service for the first time, and always before it sends all files. See
+[its README](packages/vscode/README.md).
 
 ## On the command line
 
@@ -71,12 +72,14 @@ linejudge [paths] [--format pretty|json|sarif] [--fail-on error|warning|info]
           [--semantic] [--provider <name>] [--model <name>] [--no-cache]
 ```
 
+Until the package is on npm, write `node <path to linejudge>/packages/cli/dist/cli.js` in place of `linejudge`.
+
 linejudge never changes a file. It exits with 1 when a problem reaches the `--fail-on` level, so it can stop a build.
 The [reference](docs/REFERENCE.md#command-line) explains every option, the outputs and the exit codes.
 
 ## In GitHub Actions
 
-This works once the package is on npm. Two steps are enough. The run fails when linejudge finds an error:
+This works once version 0.1.0 is released. Two steps are enough. The run fails when linejudge finds an error:
 
 ```yaml
 - uses: actions/checkout@v7
@@ -102,7 +105,7 @@ Copilot instructions, prompts and agents. The reference has [the full list](docs
 | [`import-depth`](docs/rules/import-depth.md) | An import nested deeper than the tool follows | warning |
 | [`oversized`](docs/rules/oversized.md) | A file above the size its tool recommends | warning |
 | [`empty-file`](docs/rules/empty-file.md) | A file with no instructions | warning |
-| [`duplicate-heading`](docs/rules/duplicate-heading.md) | Two neighboring sections with the same heading | warning |
+| [`duplicate-heading`](docs/rules/duplicate-heading.md) | Two sections side by side with the same heading | warning |
 | [`outside-workspace`](docs/rules/outside-workspace.md) | A reference that leaves the project. The target is never opened. | info |
 
 ### With a language model
@@ -175,13 +178,18 @@ You can [measure a model yourself](bench/README.md).
 
 ## What is sent where
 
-Nothing is sent without `--semantic`. With it, the text of your instruction files, the files they import and their
-paths go to the service that you choose. linejudge names that service and the number of files before it sends them.
-Credentials that it recognizes are replaced first. Answers are kept on your computer, so an unchanged file is not sent
-twice. There is no telemetry.
+Nothing is sent until you start a model check, with `--semantic` on the command line or with a command in the editor.
+Then the text of your instruction files, the files they import and their paths go to one service. Credentials that
+linejudge recognizes are replaced first. Answers are kept on your computer, so an unchanged file is not sent twice.
+There is no telemetry.
 
-Addresses and keys are read from the environment only, so the configuration of a repository cannot redirect them. The
-reference lists [every service, its address and its key](docs/REFERENCE.md#model-services).
+- **The editor** asks you first. Only your own settings decide which service it uses.
+- **The command line** names the service and the number of files, and sends them without asking. When you do not name a
+  service with `--provider`, the configuration file of the checked project chooses one of the known services. So name it
+  yourself when the project is not yours.
+
+Addresses and keys never come from the checked project, so it cannot redirect them. The reference lists
+[every service, its address and its key](docs/REFERENCE.md#model-services).
 
 ## Configuration
 
@@ -201,10 +209,11 @@ The [reference](docs/REFERENCE.md#configuration) lists every setting.
 
 - The offline rules check form, not meaning.
 - A model can be wrong in both directions. Treat its findings as hints to look at, not as facts.
+- Only Claude has answered real requests so far. The other services and the models of the editor are tested with
+  prepared answers.
 - Token counts are estimates.
 - Text in a file can try to influence the model. Three benchmark cases test this, which is no guarantee.
-- linejudge reads files. It does not run an agent to see whether it follows them. Tools such as rulebench and
-  ruleproof do that.
+- linejudge reads files. It does not run an agent to see whether it follows them.
 
 ## Related projects
 
@@ -219,7 +228,7 @@ linejudge builds on ideas from others. Their names link to their work:
 - [Chat Customizations Evaluations](https://github.com/microsoft/vscode-chat-customizations-evaluation) by
   Microsoft runs model checks in VS Code with Copilot.
 - [Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828) by dos Santos, Costa,
-  Montandon, Silva and Valente describes three of the model rules, and published the precision of its own
+  Montandon, Silva and Valente describes four of the model rules, and published the precision of its own
   detectors.
 
 On 12-19-2026 we found no other tool that publishes how often its model-based checks are right and how many problems

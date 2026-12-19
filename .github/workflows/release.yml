@@ -65,7 +65,7 @@ jobs:
           path: packages/vscode/linejudge.vsix
           if-no-files-found: error
 
-  # The next two wait until the repository variable PUBLISH_EXTENSION is "true". See docs/RELEASING.md.
+  # Each of the next two waits until its repository variable is "true". See docs/RELEASING.md.
   marketplace:
     needs: [npm, extension]
     if: vars.PUBLISH_EXTENSION == 'true'
@@ -87,9 +87,10 @@ jobs:
           name: linejudge-vsix
       - run: npx vsce publish --oidc --skip-duplicate --packagePath linejudge.vsix
 
+  # Open VSX trusts a workflow only after a first version was uploaded by hand.
   open-vsx:
     needs: [npm, extension]
-    if: vars.PUBLISH_EXTENSION == 'true'
+    if: vars.PUBLISH_OPEN_VSX == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

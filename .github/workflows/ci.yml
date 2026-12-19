@@ -63,7 +63,8 @@ jobs:
       - name: The action passes on clean files, fails on broken ones and writes both reports
         env:
           FLAWED: ${{ steps.flawed.outcome }}
-        run: test "$FLAWED" = failure && test -s linejudge.sarif && test -s broken.sarif
+          REPORT: ${{ steps.flawed.outputs.sarif-file }}
+        run: test "$FLAWED" = failure && test -s linejudge.sarif && test -s broken.sarif && test "$REPORT" = broken.sarif
 
   extension:
     runs-on: ubuntu-latest

@@ -28,8 +28,6 @@ Small choices and the reason for each. Newest milestone last.
 - **Files over 4 MiB are not read.** The CLI lists them, and SARIF carries a notification.
 - **JSON output keeps zero-based positions**, as the Language Server Protocol does. Only SARIF
   counts from one.
-- **`semantic` and `customDiagnostics` are not accepted in the config yet.** They arrive with the
-  semantic engine, and until then an error is clearer than silently ignoring them.
 - **Tests start through `scripts/test.mjs`.** On Windows, a terminal in `c:\repo` makes Node load
   vitest twice, as `c:\` and `C:\`, and every test file fails. The script starts from the real path.
 
@@ -117,3 +115,26 @@ Small choices and the reason for each. Newest milestone last.
   when all files are checked.
 - **Editor models are asked for JSON in the prompt**, because that interface has no setting for it. Their
   token counts are estimates.
+
+## Review before the first release
+
+Four fresh reviewers looked at the code, the extension, the security and the documentation.
+
+- **A file that could not be checked makes the run fail.** Otherwise a pull request could hide a problem behind a file
+  that linejudge cannot read.
+- **Names with a backslash are skipped and reported.** Linux and macOS allow them, and read as a separator such a name
+  could lead out of the folder.
+- **The action installs the package outside the checkout** and does not use npx, which prefers a package and obeys an
+  `.npmrc` in the folder it runs in.
+- **Patterns in the configuration have limits.** They can belong to a stranger, and some patterns take hours to match.
+- **Claude Code's and VS Code's tolerance counts, not strict YAML.** Other tools stay strict until a source says
+  otherwise.
+- **A link or import in a symlinked file is broken only when it fails from both places**, because tools differ in where
+  they start.
+- **`.claude/worktrees` is not checked.** It holds copies of other branches.
+- **`customGlobs` finds hidden files only when the pattern names them**, so that `**/*` does not send `.env`.
+- **File names keep their exact spelling on every system.** On Windows `docs/agents.md` could be opened as AGENTS.md, but
+  a result that differs between a laptop and the build server would help nobody.
+- **A benchmark run with unanswered cases decides no defaults** and does not replace a complete run.
+- **The extension drops only what a check could have found.** A check of one file keeps the conflicts between tools that
+  only a check of all files can see.

@@ -8,19 +8,23 @@ registry trusts the workflow file itself.
 
 Only the owner of the npm account can do these steps.
 
-1. **Create an npm account** with two-factor sign-in: <https://www.npmjs.com/signup>.
+1. **Create an npm account** with two-factor sign-in: <https://www.npmjs.com/signup>. npm shows the email address of
+   the account to everyone who looks at the package, so use one that may be public.
 2. **Publish the first version by hand.** npm offers the trust setting only for packages that exist.
 
    ```sh
+   npm ci
    npm view linejudge            # has to answer "not found"
    npm login
    npm publish --workspace linejudge-core
    npm publish --workspace linejudge
    ```
 
-   In Windows PowerShell, write `npm.cmd` if `npm` is blocked.
-3. **Trust the release workflow.** Do this only when the next release is ready, because npm deletes the
-   setting when no release succeeds within two days. Open the settings of each package, for example
+   In Windows PowerShell, write `npm.cmd` and `npx.cmd` if `npm` and `npx` are blocked. That holds for this whole page.
+   Then tag the same commit as in [every release](#every-release), step 3. The workflow skips npm, because the version is
+   already there, and creates the GitHub release that the action needs.
+3. **Trust the release workflow.** Do this only when the next release is ready. The setting expires when no
+   release succeeds within two days, and then you have to delete it and create it again. Open the settings of each package, for example
    <https://www.npmjs.com/package/linejudge/access>, and add a trusted publisher for GitHub Actions:
 
    | Field                | Value              |
@@ -39,7 +43,7 @@ Details: <https://docs.npmjs.com/trusted-publishers>
 ## Once, for the extension
 
 Only the owner can do these steps. Until they are done, a release skips both registries and only attaches the
-extension to the GitHub release.
+extension to the GitHub release. Each registry has its own switch.
 
 **VS Code Marketplace**
 
@@ -63,28 +67,38 @@ Details: <https://code.visualstudio.com/api/working-with-extensions/publishing-e
    GitHub username.
 2. Sign in to <https://open-vsx.org> with GitHub. In **Settings > Profile**, choose **Log in with Eclipse**, then
    read and sign the Publisher Agreement.
-3. In **Settings > Access Tokens**, create a token. You need it once, to create the namespace:
+3. In **Settings > Access Tokens**, create a token and create the namespace:
 
    ```sh
    npx ovsx create-namespace manojkamedi -p <token>
    ```
 
-   Delete the token afterwards.
-4. In <https://open-vsx.org/user-settings/trusted-publishers>, register the repository and `release.yml`. Only an
-   owner of the namespace can do this. If the page does not list it, first
-   [claim the namespace](https://github.com/eclipse/openvsx/wiki/Namespace-Access).
+4. **Publish the first version by hand.** Open VSX trusts a workflow only for an extension that exists. Download
+   `linejudge.vsix` from the GitHub release, then:
 
-Details: <https://github.com/eclipse/openvsx/wiki/Publishing-Extensions>
+   ```sh
+   npx ovsx publish linejudge.vsix -p <token>
+   ```
+
+   Delete the token afterwards.
+5. [Claim the namespace](https://github.com/eclipse/openvsx/wiki/Namespace-Access). Creating it does not make you its
+   owner. The claim is a public issue that someone there has to grant, so it can take days.
+6. In <https://open-vsx.org/user-settings/trusted-publishers>, register the repository and `release.yml`.
+
+Details: <https://github.com/eclipse/openvsx/wiki/Publishing-Extensions> and
+<https://github.com/eclipse/openvsx/wiki/Trusted-Publishing>
 
 **Switch it on**
 
-In the GitHub repository, open **Settings > Secrets and variables > Actions > Variables** and add
-`PUBLISH_EXTENSION` with the value `true`.
+In the GitHub repository, open **Settings > Secrets and variables > Actions > Variables** and add the one that is ready,
+with the value `true`:
 
-**If a first release has to be manual**
+- `PUBLISH_EXTENSION` for the VS Code Marketplace
+- `PUBLISH_OPEN_VSX` for Open VSX, only after step 6
 
-Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choose **New extension** and upload
-it. For Open VSX, run `npx ovsx publish linejudge.vsix -p <token>`.
+**If the first release on the Marketplace has to be manual**
+
+Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choose **New extension** and upload it.
 
 ## Every release
 
@@ -93,7 +107,10 @@ it. For Open VSX, run `npx ovsx publish linejudge.vsix -p <token>`.
    ```sh
    node scripts/version.mjs set 0.2.0
    npm install
-   npm run build && npm run typecheck && npm run lint && npm test
+   npm run build
+   npm run typecheck
+   npm run lint
+   npm test
    git commit -am "Release 0.2.0"
    git push
    ```
