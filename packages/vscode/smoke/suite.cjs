@@ -52,6 +52,26 @@ async function firstFileTest(folder) {
   );
 }
 
+/** The editor reports no changes on disk in its first seconds. A change in that time would never be noticed. */
+async function untilDiskIsWatched(folder) {
+  const probe = join(folder.uri.fsPath, "probe.log");
+  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, "probe.log"));
+  let isWatched = false;
+  const notice = () => {
+    isWatched = true;
+  };
+  watcher.onDidCreate(notice);
+  watcher.onDidChange(notice);
+  let count = 0;
+  await until("the editor watches the disk", () => {
+    // Now and then, because the editor reports changes that follow each other quickly as one.
+    if (count++ % 10 === 0) writeFileSync(probe, String(count));
+    return isWatched;
+  });
+  watcher.dispose();
+  rmSync(probe);
+}
+
 async function smokeTest() {
   console.log(`editor ${vscode.version}, node ${process.versions.node}`);
   const extension = vscode.extensions.getExtension(ID);
@@ -72,6 +92,7 @@ async function smokeTest() {
   assert.equal(document.getText(missing.range), "@docs/deploy.md");
   assert.equal(missing.severity, vscode.DiagnosticSeverity.Error);
 
+  await untilDiskIsWatched(folder);
   // Agents and Git change files without the editor.
   const target = join(folder.uri.fsPath, "docs", "deploy.md");
   mkdirSync(join(folder.uri.fsPath, "docs"), { recursive: true });

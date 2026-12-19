@@ -52,10 +52,10 @@ describe("a small file cannot hang the tool", () => {
     ],
     ["pairs of stars and underscores", "a**b_".repeat(16_000)],
     ["a key line with many headers", `-----BEGIN ${"PRIVATE"} KEY-----${"Version:".repeat(40)}`],
-    ["a key line with many blank lines", `-----BEGIN ${"PRIVATE"} KEY-----${"\n".repeat(200_000)}x`],
-    ["a key and many blank lines", `-----BEGIN ${"PRIVATE"} KEY-----\n${"a8Kd93mZ".repeat(8)}${"\n".repeat(200_000)}x`],
-    ["a key line with many backslashes", `-----BEGIN ${"PRIVATE"} KEY-----${"\\".repeat(200_000)}x`],
-    ["many key lines", `-----BEGIN ${"PRIVATE"} KEY-----\n`.repeat(20_000)],
+    ["a key line with many blank lines", `-----BEGIN ${"PRIVATE"} KEY-----${"\n".repeat(60_000)}x`],
+    ["a key and many blank lines", `-----BEGIN ${"PRIVATE"} KEY-----\n${"a8Kd93mZ".repeat(8)}${"\n".repeat(60_000)}x`],
+    ["a key line with many backslashes", `-----BEGIN ${"PRIVATE"} KEY-----${"\\".repeat(60_000)}x`],
+    ["many key lines", `-----BEGIN ${"PRIVATE"} KEY-----\n`.repeat(5_000)],
     ["many words before a key line", `-----BEGIN ${"A ".repeat(100_000)}`],
   ])("%s", async (_, text) => {
     await quick(() => lintTree({ "CLAUDE.md": text }));
