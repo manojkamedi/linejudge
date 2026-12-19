@@ -30,7 +30,7 @@ export interface CaseScore {
 /** Compares what was reported for one case with its labels. */
 export function scoreCase(testCase: Pick<Case, "id" | "labels">, diagnostics: readonly Diagnostic[]): CaseScore {
   const found = new Set<Label>();
-  const findings = diagnostics.map((diagnostic): ScoredFinding => {
+  const judge = (diagnostic: Diagnostic): ScoredFinding => {
     const finding = { ruleId: diagnostic.ruleId, ...placeOf(diagnostic) };
     const second = diagnostic.related && placeOf(diagnostic.related);
     const base = second ? { ...finding, second } : finding;
@@ -43,7 +43,13 @@ export function scoreCase(testCase: Pick<Case, "id" | "labels">, diagnostics: re
     if (!label) return { ...base, outcome: "repeat" };
     found.add(label);
     return { ...base, outcome: "right", exact: isMatch(label, base, isSame) };
-  });
+  };
+  // The narrow ones choose first. A finding over many lines could otherwise take the only label that fits another.
+  const size = ({ range }: Diagnostic) => range.endLine - range.line;
+  const judged = new Map(
+    [...diagnostics].sort((a, b) => size(a) - size(b)).map((diagnostic) => [diagnostic, judge(diagnostic)]),
+  );
+  const findings = diagnostics.flatMap((diagnostic) => judged.get(diagnostic) ?? []);
   return { id: testCase.id, findings, missed: testCase.labels.filter((label) => !found.has(label)) };
 }
 

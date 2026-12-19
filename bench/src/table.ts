@@ -78,7 +78,20 @@ function plainRealTable(runs: readonly RealResult[]): string {
       day(run.date),
     ]),
   );
-  return table(["Model", "Check", "Reports that were right", "Files", "Date"], rows);
+  return `${table(["Model", "Check", "Reports that were right", "Files", "Date"], rows)}${missingFromReal(runs)}`;
+}
+
+/** What the numbers for real files leave out. Empty when there is nothing to say. */
+function missingFromReal(runs: readonly RealResult[]): string {
+  const notes = runs.flatMap(({ provider, model, failed, unverified }) => {
+    const parts: string[] = [];
+    if (failed.length === 1) parts.push("1 repository got no usable answer and is not counted.");
+    if (failed.length > 1) parts.push(`${failed.length} repositories got no usable answer and are not counted.`);
+    if (unverified === 1) parts.push("1 report without evidence was left out.");
+    if (unverified > 1) parts.push(`${unverified} reports without evidence were left out.`);
+    return parts.length > 0 ? [`- ${provider}/${model}: ${parts.join(" ")}`] : [];
+  });
+  return notes.length > 0 ? `\n\n${notes.join("\n")}` : "";
 }
 
 /** "23 of 25 (75-98%)" */
@@ -106,7 +119,9 @@ export function measuredPrecision(
   results: readonly Result[],
   current: Current,
 ): Record<string, Record<string, number>> {
-  const runs = newest(results.filter((result) => result.kind === "seeded").filter((run) => isCurrent(run, current)));
+  const seeded = results.filter((result) => result.kind === "seeded").filter((run) => isCurrent(run, current));
+  // A default needs an answer for every case. Otherwise a few easy ones could switch a rule on.
+  const runs = newest(seeded.filter(isComplete));
   // Claude Code can be measured here, but the published tool cannot use it, so it has no defaults.
   const usable = runs.filter((run) => PROVIDER_IDS.some((id) => id === run.provider));
   const shipped = usable.filter(isShipped);
@@ -144,11 +159,16 @@ function isCurrent(run: SeededResult, current: Current): boolean {
   return run.corpus.hash === current.corpusHash && run.promptVersion === current.promptVersion;
 }
 
-/** The last run of each model and strategy, in a stable order. */
-function newest<T extends RunInfo>(runs: readonly T[]): T[] {
+function isComplete(run: Result): boolean {
+  return run.failed.length === 0;
+}
+
+/** The last run of each model and strategy, in a stable order. One with gaps never replaces a complete one. */
+function newest<T extends Result>(runs: readonly T[]): T[] {
   const key = (run: T) => `${run.provider}/${run.model} ${strategyName(run.strategy)}`;
   const latest = new Map<string, T>();
-  for (const run of [...runs].sort((a, b) => (a.date < b.date ? -1 : 1))) latest.set(key(run), run);
+  const order = (run: T) => `${isComplete(run) ? 1 : 0} ${run.date}`;
+  for (const run of [...runs].sort((a, b) => (order(a) < order(b) ? -1 : 1))) latest.set(key(run), run);
   return [...latest.values()].sort((a, b) => (key(a) < key(b) ? -1 : 1));
 }
 
@@ -186,7 +206,8 @@ function seededTable(runs: readonly SeededResult[]): string {
 }
 
 function withoutAnswer({ failed }: SeededResult): string {
-  return failed.length > 0 ? ` ${failed.length} cases got no usable answer and count as missed.` : "";
+  if (failed.length === 1) return " 1 case got no usable answer and counts as missed.";
+  return failed.length > 1 ? ` ${failed.length} cases got no usable answer and count as missed.` : "";
 }
 
 function realTable(runs: readonly RealResult[]): string {
@@ -200,7 +221,7 @@ function realTable(runs: readonly RealResult[]): string {
       day(run.date),
     ]),
   );
-  return table(["Model", "Requests", "Rule", "Precision", "Files", "Date"], rows);
+  return `${table(["Model", "Requests", "Rule", "Precision", "Files", "Date"], rows)}${missingFromReal(runs)}`;
 }
 
 function table(header: readonly string[], rows: readonly (readonly string[])[]): string {

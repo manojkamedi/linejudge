@@ -101,10 +101,12 @@ export async function judgeAll(workspaces: readonly Workspace[], options: JudgeO
   const failed = new Map<string, string>();
   const totals = { requests: 0, cachedAnswers: 0, usage: { inputTokens: 0, outputTokens: 0 } };
   let failuresInARow = 0;
+  let stopped: ProviderError | undefined;
   const queue = workspaces.values();
 
   async function work(): Promise<void> {
     for (const { id, files } of queue) {
+      if (stopped) return;
       try {
         const result = await judge(files, options);
         findings.set(id, result.diagnostics.filter(isBenchmarked));
@@ -123,7 +125,7 @@ export async function judgeAll(workspaces: readonly Workspace[], options: JudgeO
         failed.set(id, error.message);
         // A wrong key or a used-up limit fails every case from here on. The answers so far are stored.
         if (++failuresInARow >= FAILURES_IN_A_ROW) {
-          throw new ProviderError(
+          stopped ??= new ProviderError(
             `Stopped after ${FAILURES_IN_A_ROW} failures in a row. The last one: ${error.message}`,
           );
         }
@@ -133,6 +135,7 @@ export async function judgeAll(workspaces: readonly Workspace[], options: JudgeO
   }
 
   await Promise.all(Array.from({ length: PARALLEL_WORKSPACES }, work));
+  if (stopped) throw stopped;
   return { findings, failed, ...totals };
 }
 

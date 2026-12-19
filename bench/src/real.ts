@@ -78,6 +78,8 @@ const runSchema = z.strictObject({
   files: z.number(),
   unverified: z.number(),
   failed: z.array(z.string()),
+  /** Set for a trial with --only, which must not replace a full result. */
+  partial: z.boolean().optional(),
   findings: z.array(findingSchema),
 });
 
@@ -92,6 +94,7 @@ export function parseReviewRun(text: string): ReviewRun {
 export function createReview(
   workspaces: readonly Workspace[],
   findings: ReadonlyMap<string, readonly Diagnostic[]>,
+  /** Repositories without a usable answer. Their files do not count as checked. */
   failed: readonly string[],
   info: RunInfo,
 ): { run: ReviewRun; markdown: string } {
@@ -120,7 +123,9 @@ export function createReview(
   return {
     run: {
       ...info,
-      files: workspaces.reduce((sum, { files }) => sum + Object.keys(files).length, 0),
+      files: workspaces
+        .filter(({ id }) => !failed.includes(id))
+        .reduce((sum, { files }) => sum + Object.keys(files).length, 0),
       unverified: all.length - proven.length,
       failed: [...failed],
       findings: proven.map(({ id, found }) => ({

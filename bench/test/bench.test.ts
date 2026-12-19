@@ -267,6 +267,26 @@ describe("running", () => {
     expect(calls).toBeLessThan(20);
   });
 
+  test("sends nothing more after it has stopped", async () => {
+    let calls = 0;
+    const good = oracle(corpus);
+    const provider: EvaluationProvider = {
+      ...good,
+      async evaluate(request) {
+        const number = ++calls;
+        // Busy for long enough to stop the run, then the service answers again.
+        const isBusy = number > 20 && number <= 40;
+        await new Promise((resolve) => setTimeout(resolve, isBusy ? 1 : 10));
+        if (isBusy) throw new ProviderError("is limiting requests");
+        return good.evaluate(request);
+      },
+    };
+    await expect(judgeAll(corpus, options(provider))).rejects.toThrow("Stopped after 5 failures in a row");
+    const atStop = calls;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(calls).toBe(atStop);
+  });
+
   test("a run from stored answers reports the original cost, not zero", async () => {
     const entries = new Map<string, string>();
     const cache: AnswerCache = {
@@ -376,6 +396,12 @@ describe("real files", () => {
     expect(JSON.stringify(result)).not.toMatch(/Use npm|Be nice|Because/);
   });
 
+  test("counts only the files that the model answered for", () => {
+    const other = { id: `a/c@${commit}`, files: { "CLAUDE.md": "x", "AGENTS.md": "y" } };
+    const { run } = createReview([workspace, other], new Map([[workspace.id, findings]]), [other.id], info);
+    expect(run).toMatchObject({ files: 1, failed: [other.id] });
+  });
+
   test("insists on one mark for every finding", () => {
     expect(() => scoreMarks(review.run, parseMarks(mark("right")))).toThrow("Still open: 2");
     const both = mark("right", "wrong").replace("- [ ] wrong", "- [x] wrong");
@@ -396,20 +422,51 @@ describe("tables and defaults", () => {
     const otherPrompt = variant({ model: "old-prompt", promptVersion: "0" });
     const section = readmeSection([older, otherCorpus, otherPrompt, perfect], current);
     expect(section.match(/`ambiguity`/g)).toHaveLength(1);
-    expect(section).toMatch(/\| openai\/oracle \| `ambiguity` \| 23 of 23 \(\d\d-100%\) \| 23 of 23 \(\d\d-100%\) \|/);
+    // Counted from the corpus, so that a new case does not break this test.
+    const planted = corpus.flatMap(({ labels }) => labels);
+    const all = planted.length;
+    const own = planted.filter(({ ruleId }) => ruleId === "ambiguity").length;
+    const score = `${own} of ${own} \\(\\d\\d-100%\\)`;
+    expect(section).toMatch(new RegExp(`\\| openai/oracle \\| \`ambiguity\` \\| ${score} \\| ${score} \\|`));
     expect(section).toContain(
-      "- **openai/oracle** found 92 of 92 planted problems, and 92 of its 92 reports were right (12-19-2026, 131 cases).",
+      `- **openai/oracle** found ${all} of ${all} planted problems, and ${all} of its ${all} reports were right ` +
+        `(12-19-2026, ${corpus.length} cases).`,
     );
     expect(section).not.toContain("old-");
     const history = historyDocument([older, otherCorpus, otherPrompt, perfect]);
     expect(history.match(/`ambiguity`/g)).toHaveLength(4);
-    expect(history).toMatch(/\| openai\/oracle \| all rules at once \| `ambiguity` \| 100% \[\d\d-100\] of 23 \|/);
+    expect(history).toMatch(/\| openai\/oracle \| all rules at once \| `ambiguity` \| 100% \[\d\d-100\] of \d+ \|/);
   });
 
   test("the README shows only what the published tool does, the history shows every run", () => {
     const experiment = variant({ model: "experiment", strategy: { rules: "separate", recheck: true } });
     expect(readmeSection([perfect, experiment], current)).not.toContain("experiment");
     expect(historyDocument([perfect, experiment])).toContain("openai/experiment | one rule at a time, re-checked");
+  });
+
+  test("a run in which cases failed does not replace a complete one, and decides no default", () => {
+    const failed = [{ case: corpus[0]?.id ?? "", reason: "declined" }];
+    const later = variant({ date: "2026-12-20T10:00:00.000Z", failed });
+    expect(readmeSection([perfect, later], current)).toContain("12-19-2026");
+    expect(readmeSection([perfect, later], current)).not.toContain("12-20-2026");
+    expect(Object.keys(measuredPrecision([perfect, later], current))).toEqual(["openai/oracle"]);
+    // Alone it is shown with its gap, but it switches nothing on.
+    expect(readmeSection([later], current)).toContain("1 case got no usable answer and counts as missed.");
+    expect(measuredPrecision([later], current)).toEqual({});
+  });
+
+  test("the table for real files says what is missing from it", () => {
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+    const found = { source: `a/b@${commit}`, file: "CLAUDE.md", ruleId: "ambiguity", startLine: 1, endLine: 1 };
+    const info = runInfo(options(oracle([])), { requests: 1, cachedAnswers: 0, usage: perfect.usage }, DATE);
+    const run = { ...info, promptVersion: "1", files: 1, unverified: 2, failed: [`a/c@${commit}`], findings: [found] };
+    for (const text of [
+      readmeSection([scoreMarks(run, [true])], current),
+      historyDocument([scoreMarks(run, [true])]),
+    ]) {
+      expect(text).toContain("1 repository got no usable answer and is not counted.");
+      expect(text).toContain("2 reports without evidence were left out.");
+    }
   });
 
   test("a score without any mistake does not look certain", () => {
@@ -442,6 +499,24 @@ describe("tables and defaults", () => {
     expect(once.slice(-200)).toBe(readme.slice(-200));
     expect(() => replaceSection("no markers", "x")).toThrow("markers are missing");
   });
+});
+
+test("a wide finding does not take the label that only a narrow one fits", () => {
+  const labels = [5, 8].map((line) => ({ ruleId: "ambiguity", file: "a.md", startLine: line, endLine: line }));
+  const at = (from: number, to: number): Diagnostic => ({
+    ...{ ruleId: "ambiguity", severity: "warning", file: "a.md", message: "m", verified: true },
+    range: { line: from - 1, character: 0, endLine: to - 1, endCharacter: 5 },
+  });
+  for (const found of [
+    [at(5, 8), at(5, 5)],
+    [at(5, 5), at(5, 8)],
+  ]) {
+    const score = scoreCase({ id: "x", labels }, found);
+    expect(score.missed).toEqual([]);
+    expect(score.findings.map(({ outcome, startLine, endLine }) => [outcome, startLine, endLine])).toEqual(
+      found.map(({ range }) => ["right", range.line + 1, range.endLine + 1]),
+    );
+  }
 });
 
 test("the generated defaults have the format that the lint step expects", () => {

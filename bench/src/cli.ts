@@ -3,9 +3,11 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
+  type AnswerCache,
   createFileCache,
   PROMPT_VERSION,
   PROVIDER_IDS,
+  PROVIDERS,
   ProviderError,
   type ProviderId,
   providerFromEnvironment,
@@ -49,9 +51,9 @@ Options for the first two:
   --plan                        Show the number of requests and tokens, and send nothing
   --rules <together|separate>   One request for all rules, or one for each (default: together)
   --recheck                     Ask the model to confirm each finding
-  --only <text>                 Only cases whose name contains this text. The result is not saved.
+  --only <text>                 Only names that contain this text. The result does not count.
   --timeout <seconds>           For one request (default: 60)
-  --no-cache                    Ask again for answers that are already stored
+  --no-cache                    Ask again for answers that are already stored, and store the new ones
 
 Providers: ${PROVIDER_IDS.join(", ")}. Keys come from the same environment variables as for linejudge.
 With a Claude subscription and no API key, use --provider claude-code and a full model name.
@@ -102,16 +104,25 @@ function judgeOptions(): JudgeOptions {
   if (rules !== "together" && rules !== "separate") throw new UsageError("--rules must be together or separate");
   const seconds = Number(values.timeout);
   if (!(seconds > 0)) throw new UsageError("--timeout must be a number of seconds");
+  // A plan sends nothing, so it needs no key.
+  const env =
+    id && values.plan ? { [PROVIDERS[id].keyVariable]: "not-needed-for-a-plan", ...process.env } : process.env;
   return {
     provider: id
-      ? providerFromEnvironment({ provider: id, model, timeoutMs: seconds * 1000 }, process.env)
+      ? providerFromEnvironment({ provider: id, model, timeoutMs: seconds * 1000 }, env)
       : claudeCodeProvider({ model, timeoutMs: seconds * 1000 }),
     strategy: { rules, recheck },
-    cache: values["no-cache"] ? undefined : createFileCache(folders.answers),
+    cache: answerCache(!values["no-cache"]),
     onProgress: (done, total) => {
       if (done % 10 === 0 || done === total) console.log(`${done} of ${total}`);
     },
   };
+}
+
+/** With --no-cache every answer is asked for again and then stored, so that a run that stops can go on. */
+function answerCache(canRead: boolean): AnswerCache {
+  const cache = createFileCache(folders.answers);
+  return canRead ? cache : { get: async () => null, set: cache.set };
 }
 
 async function showPlan(workspaces: readonly Workspace[], options: JudgeOptions): Promise<void> {
@@ -156,6 +167,7 @@ async function real(): Promise<void> {
   const sources = parseManifest(readFileSync(folders.manifest, "utf8"));
   const everything = await loadReal(sources, folders.downloads, (url) => fetch(url, { redirect: "error" }));
   const workspaces = everything.filter(({ id }) => id.includes(values.only ?? ""));
+  if (workspaces.length === 0) throw new UsageError(`No repository name contains "${values.only}"`);
   if (values.plan) return showPlan(workspaces, options);
 
   const date = new Date();
@@ -165,7 +177,11 @@ async function real(): Promise<void> {
   const file = join(folders.review, `${fileName(info)}.md`);
   mkdirSync(folders.review, { recursive: true });
   writeFileSync(file, markdown);
-  writeFileSync(file.replace(/\.md$/, ".json"), JSON.stringify(run, null, 2));
+  const isPartial = workspaces.length < everything.length;
+  writeFileSync(
+    file.replace(/\.md$/, ".json"),
+    JSON.stringify({ ...run, ...(isPartial && { partial: true }) }, null, 2),
+  );
   for (const [id, reason] of outcome.failed) console.log(`No usable answer for ${id}: ${reason}`);
   const path = relative(process.cwd(), file);
   console.log(`${run.findings.length} findings to mark in ${path}`);
@@ -176,7 +192,12 @@ function marks(): void {
   const file = positionals[0];
   if (!file?.endsWith(".md")) throw new UsageError("Name the review file, which ends in .md");
   const run = parseReviewRun(readFileSync(file.replace(/\.md$/, ".json"), "utf8"));
-  save(scoreMarks(run, parseMarks(readFileSync(file, "utf8"))));
+  const result = scoreMarks(run, parseMarks(readFileSync(file, "utf8")));
+  for (const [ruleId, { right, marked }] of Object.entries(result.rules)) {
+    console.log(`${ruleId.padEnd(22)} ${right} of ${marked} right`);
+  }
+  if (run.partial) console.log("Only part of the files was used, so nothing was saved.");
+  else save(result);
 }
 
 function save(result: Result): void {

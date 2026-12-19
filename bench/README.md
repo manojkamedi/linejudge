@@ -4,8 +4,8 @@ Measures how often the model rules are right. Nothing in this folder is publishe
 
 ## Measure a model
 
-This sends the corpus to the provider you choose and costs money there. Look at the plan first; it
-sends nothing:
+This sends the corpus to the provider you choose and costs money there. Look at the plan first. It sends nothing and
+needs no key:
 
 ```sh
 npm ci
@@ -14,7 +14,7 @@ npm run bench -- --provider anthropic --model <model>
 npm run bench:table
 ```
 
-Keys come from the environment, as described in the [main README](../README.md#what-is-sent-where), or
+Keys come from the environment, as described in the [reference](../docs/REFERENCE.md#model-services), or
 from a file named `.env` in the root folder, which git ignores: `ANTHROPIC_API_KEY=<your key>`.
 Answers are stored in `bench/cache`, so a run that stops half-way continues where it left off.
 
@@ -71,7 +71,8 @@ quotes other people's work, so it is not committed. The saved result holds only 
 Precision is right / (right + wrong). Recall is the share of labels that were found. Both have a 95%
 Wilson interval. F1 has a 95% interval from 2,000 resamples of the cases with a fixed seed.
 
-A case that the provider gives no usable answer for counts as if nothing was found, and is listed.
+A case that the provider gives no usable answer for counts as if nothing was found, and is listed. A run with such
+gaps never replaces a complete one, and it decides no defaults.
 
 ## Add a case
 
@@ -106,4 +107,7 @@ corpus/seeded/contradiction-my-case/
 - The planted problem should be unmistakable, and the rest of the file free of any other problem.
 - `npm test` checks that the labels point at text and that every label can be found.
 
-Any change to the corpus makes earlier results outdated, and the README table drops them.
+Any change to the corpus makes earlier results outdated. `npm run bench:table` would then drop them from the README and
+switch off the defaults of every model, so please do not run it. Open a pull request with only the case. Its step
+"The results table matches the result files" fails, which is expected: the maintainer measures the models again before
+the case is merged.
