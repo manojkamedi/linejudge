@@ -47,7 +47,8 @@
 
 - Only three benchmark cases have been answered by a real model, through Claude Code. Anthropic, OpenAI,
   OpenRouter, Gemini and Ollama have not been tried directly.
-- The workflows and the action have not run on GitHub yet, so Linux and macOS are still untested.
+- The CI workflow passes on Linux, Windows and macOS, and tests the extension in VS Code 1.128 and the newest
+  version. The release workflow has not run yet.
 - File symlinks are tested with an in-memory file system only. Folder links are tested on disk.
 - The seeded cases and their labels were written by a language model. A person should check a sample.
 - The model check in the editor is tested with a stand-in for the editor. Nobody has tried it with Copilot yet.
