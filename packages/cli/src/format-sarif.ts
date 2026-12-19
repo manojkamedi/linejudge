@@ -3,6 +3,10 @@ import { type LintResult, type Range, RULES, ruleDocsUrl, type Severity } from "
 const LEVELS: Record<Severity, string> = { error: "error", warning: "warning", info: "note" };
 
 export function formatSarif(result: LintResult, version: string): string {
+  const known = new Set(RULES.map((rule) => rule.id));
+  // The user's own rules have no page to link to.
+  const custom = new Set(result.diagnostics.map((found) => found.ruleId).filter((id) => !known.has(id)));
+  const ruleIds = [...known, ...custom];
   const log = {
     $schema: "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
     version: "2.1.0",
@@ -13,12 +17,15 @@ export function formatSarif(result: LintResult, version: string): string {
             name: "linejudge",
             version,
             informationUri: "https://github.com/manojkamedi/linejudge",
-            rules: RULES.map((rule) => ({
-              id: rule.id,
-              shortDescription: { text: rule.summary },
-              helpUri: ruleDocsUrl(rule.id),
-              defaultConfiguration: { level: LEVELS[rule.defaultSeverity] },
-            })),
+            rules: [
+              ...RULES.map((rule) => ({
+                id: rule.id,
+                shortDescription: { text: rule.summary },
+                helpUri: ruleDocsUrl(rule.id),
+                defaultConfiguration: { level: LEVELS[rule.defaultSeverity] },
+              })),
+              ...[...custom].map((id) => ({ id })),
+            ],
           },
         },
         columnKind: "utf16CodeUnits",
@@ -33,10 +40,11 @@ export function formatSarif(result: LintResult, version: string): string {
         ],
         results: result.diagnostics.map((found) => ({
           ruleId: found.ruleId,
-          ruleIndex: RULES.findIndex((rule) => rule.id === found.ruleId),
+          ruleIndex: ruleIds.indexOf(found.ruleId),
           level: LEVELS[found.severity],
           message: { text: found.suggestion ? `${found.message}\n${found.suggestion}` : found.message },
           locations: [location(found.file, found.range)],
+          ...(found.verified !== undefined && { properties: { verified: found.verified } }),
           ...(found.related && {
             relatedLocations: [
               { ...location(found.related.file, found.related.range), message: { text: found.related.message } },

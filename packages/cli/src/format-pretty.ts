@@ -15,7 +15,8 @@ export function formatPretty(result: LintResult, color: boolean): string {
       const position = `${found.range.line + 1}:${found.range.character + 1}`;
       const severity = paint(COLORS[found.severity], found.severity.padEnd(7));
       const rule = paint("dim", found.ruleId);
-      return `  ${position.padEnd(8)}${severity}  ${printable(found.message)}  ${rule}`;
+      const line = `  ${position.padEnd(8)}${severity}  ${printable(found.message)}  ${rule}`;
+      return found.suggestion ? `${line}\n${" ".repeat(19)}Suggestion: ${printable(found.suggestion)}` : line;
     });
     return [paint("underline", printable(file)), ...rows].join("\n");
   });

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,14 +7,17 @@ import addFormats from "ajv-formats";
 import { afterEach, describe, expect, test } from "vitest";
 import { formatPretty } from "../src/format-pretty.js";
 import { formatSarif } from "../src/format-sarif.js";
-import { run } from "../src/run.js";
+import { type Io, run } from "../src/run.js";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
-async function cli(cwd: string, ...args: string[]) {
+const cli = (cwd: string, ...args: string[]) => cliWith({}, cwd, ...args);
+
+async function cliWith(extra: Partial<Io>, cwd: string, ...args: string[]) {
   const output = { stdout: "", stderr: "" };
   const code = await run(args, {
     cwd,
+    env: {},
     color: false,
     stdout: (text) => {
       output.stdout += text;
@@ -22,6 +25,7 @@ async function cli(cwd: string, ...args: string[]) {
     stderr: (text) => {
       output.stderr += text;
     },
+    ...extra,
   });
   return { code, ...output };
 }
@@ -138,4 +142,115 @@ test("reads the configuration in the current folder", async () => {
 test("--help and --version", async () => {
   expect((await cli(".", "--help")).stdout).toContain("Usage: linejudge");
   expect((await cli(".", "--version")).stdout).toMatch(/^\d+\.\d+\.\d+\n$/);
+});
+
+describe("--semantic", () => {
+  const key = "test-key-1234567890";
+  const config = {
+    rules: { ambiguity: "warning" },
+    customDiagnostics: [{ name: "no-yarn", description: "Mentions yarn.", severity: "error" }],
+  };
+  const files = { "AGENTS.md": "Write clean code.\nUse yarn.\n", "linejudge.config.json": JSON.stringify(config) };
+  const args = ["--semantic", "--provider", "anthropic", "--model", "some-model"];
+
+  const finding = (ruleId: string, startLine: number, quote: string, suggestion: string | null = null) => ({
+    ...{ ruleId, severity: "warning", file: "F1", startLine, endLine: startLine, quote },
+    ...{ message: `About ${quote}`, suggestion, second: null },
+  });
+  const vague = finding("ambiguity", 1, "Write clean code.", "Run npm run lint before you commit.");
+
+  /** A workspace, a private cache folder and a server that gives one fixed answer. */
+  function setup(findings: unknown[], status = 200, text = files) {
+    const requests: string[] = [];
+    const fetch: Io["fetch"] = async (url) => {
+      requests.push(url);
+      const usage = { input_tokens: 1200, output_tokens: 34 };
+      const content = [{ type: "text", text: JSON.stringify({ findings }) }];
+      const body = status === 200 ? { stop_reason: "end_turn", content, usage } : { error: { message: `bad ${key}` } };
+      return { status, headers: { get: () => null }, text: async () => JSON.stringify(body) };
+    };
+    const cache = workspace({});
+    const env = { ANTHROPIC_API_KEY: key, LINEJUDGE_CACHE_DIR: cache };
+    return { io: { env, fetch }, env, cache, requests, folder: workspace(text) };
+  }
+
+  test("shows what is sent, the findings with suggestions, and the usage", async () => {
+    const { io, folder } = setup([vague]);
+    const { code, stdout, stderr } = await cliWith(io, folder, ...args);
+    expect(code).toBe(0);
+    expect(stdout).toContain("1:1     warning  About Write clean code.  ambiguity");
+    expect(stdout).toContain("Suggestion: Run npm run lint before you commit.");
+    expect(stderr).toMatch(/Sending 1 file\(s\) to api\.anthropic\.com \(some-model\): 1 request/);
+    expect(stderr).toContain("1,200 input and 34 output tokens");
+  });
+
+  test("a second run uses the cache, and --no-cache asks again", async () => {
+    const { io, folder, requests, cache } = setup([vague]);
+    const first = await cliWith(io, folder, ...args);
+    expect(readdirSync(cache)).toHaveLength(1);
+    const second = await cliWith(io, folder, ...args);
+    expect(second.stdout).toBe(first.stdout);
+    expect(requests).toHaveLength(1);
+    await cliWith(io, folder, ...args, "--no-cache");
+    expect(requests).toHaveLength(2);
+  });
+
+  test("an unverified finding never fails the run, and a proven one does", async () => {
+    const invented = setup([finding("custom/no-yarn", 1, "Use bower.")]);
+    const unproven = await cliWith(invented.io, invented.folder, ...args, "--fail-on", "info");
+    expect(unproven.stdout).toContain("Unverified");
+    expect(unproven.code).toBe(0);
+    const proven = setup([finding("custom/no-yarn", 2, "Use yarn.")]);
+    expect((await cliWith(proven.io, proven.folder, ...args)).code).toBe(1);
+  });
+
+  test("sarif stays valid with model findings and the user's own rules", async () => {
+    const ajv = new AjvDraft04.default({ strict: false, allErrors: true });
+    addFormats.default(ajv);
+    const validate = ajv.compile(JSON.parse(readFileSync(here("schema/sarif-schema-2.1.0.json"), "utf8")));
+    const { io, folder } = setup([vague, finding("custom/no-yarn", 2, "Use yarn."), finding("ambiguity", 1, "Nope.")]);
+    const { stdout } = await cliWith(io, folder, ...args, "--format", "sarif");
+    const log = JSON.parse(stdout);
+    validate(log);
+    expect(validate.errors).toBeNull();
+    const { results, tool } = log.runs[0];
+    expect(results).toHaveLength(3);
+    for (const result of results) expect(tool.driver.rules[result.ruleIndex].id).toBe(result.ruleId);
+  });
+
+  test.each([
+    [["--semantic"], "--semantic needs a provider"],
+    [["--semantic", "--provider", "nobody"], "--provider must be one of"],
+    [["--semantic", "--provider", "openai"], "--semantic needs a model"],
+    [["--semantic", "--provider", "openai", "--model", "m"], "OPENAI_API_KEY"],
+    [["--semantic", "--provider", "custom", "--model", "m"], "LINEJUDGE_BASE_URL"],
+  ])("2 when something is missing: %j", async (given, expected) => {
+    const { io, folder, requests } = setup([]);
+    const { code, stderr } = await cliWith(io, folder, ...given);
+    expect(code).toBe(2);
+    expect(stderr).toContain(expected);
+    expect(requests).toEqual([]);
+  });
+
+  test("2 for a provider error, without the key", async () => {
+    const { io, folder } = setup([], 401);
+    const { code, stdout, stderr } = await cliWith(io, folder, ...args);
+    expect({ code, stdout }).toEqual({ code: 2, stdout: "" });
+    expect(stderr).toContain("rejected the API key");
+    expect(stderr).not.toContain(key);
+  });
+
+  test("a custom server is taken from the environment", async () => {
+    const { io, env, folder, requests } = setup([]);
+    const custom = { ...env, LINEJUDGE_BASE_URL: "https://llm.example/v1" };
+    const given = ["--semantic", "--provider", "custom", "--model", "m"];
+    await cliWith({ ...io, env: custom }, folder, ...given);
+    expect(requests).toEqual(["https://llm.example/v1/chat/completions"]);
+  });
+
+  test("without --semantic nothing is sent", async () => {
+    const { io, folder, requests } = setup([vague]);
+    await cliWith(io, folder);
+    expect(requests).toEqual([]);
+  });
 });
