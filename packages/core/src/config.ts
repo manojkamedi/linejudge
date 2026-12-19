@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { KIND_IDS } from "./kinds.js";
+import { PROVIDER_IDS } from "./providers/index.js";
 import { RULE_IDS } from "./rules.js";
 
 export const CONFIG_FILE_NAME = "linejudge.config.json";
@@ -25,6 +26,31 @@ const configSchema = z.strictObject({
       z.strictObject({ maxLines: positive.optional(), maxTokens: positive.optional(), maxBytes: positive.optional() }),
     )
     .default({}),
+  /** The model check. Server addresses and keys come from the environment, never from this file. */
+  semantic: z
+    .strictObject({
+      provider: z.enum(PROVIDER_IDS).optional(),
+      model: z.string().min(1).optional(),
+      timeoutSeconds: positive.optional(),
+      temperature: z.number().min(0).max(2).optional(),
+      maxInputTokens: positive.optional(),
+    })
+    .default({}),
+  /** Your own model rules, described in plain words. */
+  customDiagnostics: z
+    .array(
+      z.strictObject({
+        name: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+          error: "may only use lowercase letters, numbers and single hyphens",
+        }),
+        description: z.string().min(1),
+        severity: z.enum(["error", "warning", "info"]).default("warning"),
+      }),
+    )
+    .default([])
+    .refine((rules) => new Set(rules.map((rule) => rule.name)).size === rules.length, {
+      error: "two rules have the same name",
+    }),
 });
 
 export type Config = z.infer<typeof configSchema>;

@@ -1,11 +1,12 @@
-import { type Config, DEFAULT_CONFIG } from "./config.js";
+import { type Config, ConfigError, DEFAULT_CONFIG } from "./config.js";
 import { discover, type SkippedPath } from "./discover.js";
 import { checkEmpty, checkHeadings, checkKindFrontmatter, checkLinks, checkSecrets, checkSize } from "./file-rules.js";
 import { checkImports, type Finding } from "./import-rules.js";
 import type { FileKind } from "./kinds.js";
 import { toPosix } from "./paths.js";
-import { ruleInfo } from "./rules.js";
+import { defaultSeverity } from "./rules.js";
 import { maskSecrets } from "./secrets.js";
+import { enabledSemanticRules, evaluate, type SemanticOptions, type SemanticSummary } from "./semantic/evaluate.js";
 import { type SourceFile, Workspace } from "./source.js";
 import type { Diagnostic, Host } from "./types.js";
 
@@ -17,6 +18,8 @@ export interface LintOptions {
   /** Absolute files or folders to check. Default: the whole workspace. */
   paths?: readonly string[];
   signal?: AbortSignal;
+  /** Adds the model check. Without it, nothing leaves the machine. */
+  semantic?: SemanticOptions;
 }
 
 export interface LintResult {
@@ -24,13 +27,22 @@ export interface LintResult {
   diagnostics: Diagnostic[];
   /** Paths that could not be read, with the reason. */
   skipped: SkippedPath[];
+  /** Present when the model check ran. */
+  semantic?: SemanticSummary;
 }
 
 const START = { line: 0, character: 0, endLine: 0, endCharacter: 0 };
 
-/** Runs the static rules. Needs no network and no configuration. */
+/** Runs the offline rules and, when asked to, the model check. */
 export async function lint(options: LintOptions): Promise<LintResult> {
   const { host, signal, config = DEFAULT_CONFIG } = options;
+  if (options.semantic && enabledSemanticRules(config).length === 0) {
+    throw new ConfigError(
+      "No model rule is switched on. A model rule is on by default only after the benchmark shows it is right often " +
+        'enough, and none has been measured yet. Switch one on in the configuration, for example "rules": ' +
+        '{ "contradiction": "warning" }.',
+    );
+  }
   const root = await host.realPath(toPosix(options.root));
   if (root === null) throw new Error(`The workspace ${options.root} does not exist`);
 
@@ -62,14 +74,29 @@ export async function lint(options: LintOptions): Promise<LintResult> {
     }
   }
   // An imported file reaches the model too, so a credential in it matters as much.
-  for (const path of imported) findings.push(...checkSecrets(await workspace.read(path)));
+  for (const path of imported) {
+    try {
+      findings.push(...checkSecrets(await workspace.read(path)));
+    } catch (error) {
+      skipped.push({ path, reason: error instanceof Error ? error.message : String(error) });
+    }
+  }
 
+  const unread = new Map(skipped.map((entry) => [entry.path, entry]));
   const realPaths = new Map(found.files.map((file) => [file.path, file.realPath]));
-  return {
+  const result: LintResult = {
     files: found.files.map(({ path, kind }) => ({ path, kind: kind.id })),
-    diagnostics: finish(findings, config, realPaths),
-    skipped: [...new Map(skipped.map((entry) => [entry.path, entry])).values()],
+    diagnostics: [],
+    skipped: [...unread.values()],
   };
+  if (options.semantic) {
+    const readable = found.files.filter((file) => file.realPath === file.path && !unread.has(file.path));
+    const model = await evaluate(workspace, readable, config, options.semantic, signal);
+    findings.push(...model.findings);
+    result.semantic = model.summary;
+  }
+  result.diagnostics = finish(findings, config, realPaths);
+  return result;
 }
 
 async function checkFile(workspace: Workspace, source: SourceFile, kind: FileKind, config: Config): Promise<Finding[]> {
@@ -92,10 +119,13 @@ function finish(findings: Finding[], config: Config, realPaths: ReadonlyMap<stri
   // Real files first, so a symlinked copy such as CLAUDE.md -> AGENTS.md is the one dropped.
   const isAlias = (file: string) => Number((realPaths.get(file) ?? file) !== file);
   for (const finding of [...findings].sort((a, b) => isAlias(a.file) - isAlias(b.file))) {
-    const severity = config.rules[finding.ruleId] ?? ruleInfo(finding.ruleId).defaultSeverity;
-    if (severity === "off") continue;
-    const { ruleId, file, range, suggestion, related } = finding;
+    const { ruleId, file, range, suggestion, related, verified } = finding;
+    const setting = config.rules[ruleId];
+    if (setting === "off") continue;
+    // A finding without proof stays a remark, whatever severity its rule has.
+    const severity = verified === false ? "info" : (setting ?? finding.severity ?? defaultSeverity(ruleId));
     const diagnostic: Diagnostic = { ruleId, severity, file, range, message: maskSecrets(finding.message) };
+    if (verified !== undefined) diagnostic.verified = verified;
     if (suggestion !== undefined) diagnostic.suggestion = maskSecrets(suggestion);
     if (related) diagnostic.related = { ...related, message: maskSecrets(related.message) };
     // One import can be reached from several files. The first report is enough.

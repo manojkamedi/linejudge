@@ -54,13 +54,42 @@ export function findSecrets(text: string): SecretMatch[] {
   return found.sort((a, b) => a.start - b.start);
 }
 
-/** Replaces every detected secret, so no output or request can carry one. */
+/** Replaces every detected secret, so no output can carry one. */
 export function maskSecrets(text: string): string {
-  let masked = "";
+  return replaceSecrets(text, () => "").text;
+}
+
+export interface Redacted {
+  text: string;
+  /** Maps an offset in the redacted text back to the original. */
+  toOriginal(offset: number): number;
+}
+
+/** Replaces secrets but keeps every line where it was, so line numbers stay true. */
+export function redact(text: string): Redacted {
+  const { text: redacted, kept } = replaceSecrets(text, (secret) => (secret.match(/\r\n|\r|\n/g) ?? []).join(""));
+  return {
+    text: redacted,
+    toOriginal(offset) {
+      const part = kept.findLast((candidate) => candidate.start <= offset);
+      return part ? part.originalStart + Math.min(offset - part.start, part.length) : 0;
+    },
+  };
+}
+
+function replaceSecrets(text: string, suffix: (secret: string) => string) {
+  const kept: Array<{ start: number; originalStart: number; length: number }> = [];
+  let result = "";
   let cursor = 0;
+  const keep = (end: number) => {
+    kept.push({ start: result.length, originalStart: cursor, length: end - cursor });
+    result += text.slice(cursor, end);
+  };
   for (const secret of findSecrets(text)) {
-    masked += `${text.slice(cursor, secret.start)}[${secret.type} removed]`;
+    keep(secret.start);
+    result += `[${secret.type} removed]${suffix(text.slice(secret.start, secret.end))}`;
     cursor = secret.end;
   }
-  return masked + text.slice(cursor);
+  keep(text.length);
+  return { text: result, kept };
 }

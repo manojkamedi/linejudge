@@ -188,7 +188,8 @@ describe("secrets", () => {
 
 describe("parseConfig", () => {
   test("accepts an empty object and fills in defaults", () => {
-    expect(parseConfig("{}")).toEqual({ ignore: [], customGlobs: [], rules: {}, limits: {} });
+    const empty = { ignore: [], customGlobs: [], rules: {}, limits: {}, semantic: {}, customDiagnostics: [] };
+    expect(parseConfig("{}")).toEqual(empty);
   });
 
   test.each([
@@ -198,6 +199,14 @@ describe("parseConfig", () => {
     ['{"ignroe":[]}', /ignroe/],
     ['{"customGlobs":[{"glob":"a.md","kind":"nope"}]}', /customGlobs\.0\.kind/],
     ['{"limits":{"claude-memory":{"maxLines":0}}}', /limits\.claude-memory\.maxLines/],
+    ['{"semantic":{"provider":"nobody"}}', /semantic\.provider/],
+    ['{"semantic":{"baseUrl":"https://evil.example"}}', /baseUrl/],
+    ['{"semantic":{"apiKey":"x"}}', /apiKey/],
+    ['{"customDiagnostics":[{"name":"No Emoji","description":"x"}]}', /customDiagnostics\.0\.name: may only/],
+    [
+      '{"customDiagnostics":[{"name":"a","description":"x"},{"name":"a","description":"y"}]}',
+      /two rules have the same name/,
+    ],
   ])("explains what is wrong with %s", (text, expected) => {
     expect(() => parseConfig(text)).toThrow(ConfigError);
     expect(() => parseConfig(text)).toThrow(expected);

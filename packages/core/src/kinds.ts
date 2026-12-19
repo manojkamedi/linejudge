@@ -18,6 +18,10 @@ export interface SizeLimits {
 export interface FileKind {
   id: string;
   label: string;
+  /** Files with the same tool are read by the same agent. */
+  tool: string;
+  /** True when the tool loads the file by itself, false when a user or the agent picks it. */
+  loadsTogether: boolean;
   patterns: readonly string[];
   frontmatter?: FrontmatterRules & { required?: boolean };
   imports?: ImportSyntax;
@@ -64,6 +68,8 @@ const SKILL_LIMITS = { maxLines: 500, reason: "The Agent Skills specification re
 export const FILE_KINDS: readonly FileKind[] = [
   {
     id: "claude-memory",
+    tool: "claude",
+    loadsTogether: true,
     label: "Claude Code instructions",
     patterns: ["**/CLAUDE.md", "**/CLAUDE.local.md"],
     imports: CLAUDE_IMPORTS,
@@ -71,6 +77,8 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "claude-skill",
+    tool: "claude",
+    loadsTogether: false,
     label: "Claude Code skill",
     patterns: ["**/.claude/skills/**/SKILL.md"],
     frontmatter: { schema: fields({ name: text.optional(), ...claudeSkillFields }) },
@@ -78,6 +86,8 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "claude-rule",
+    tool: "claude",
+    loadsTogether: true,
     label: "Claude Code rule",
     patterns: ["**/.claude/rules/**/*.md"],
     frontmatter: { schema: fields({ paths: textOrList.optional() }) },
@@ -85,6 +95,8 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "claude-agent",
+    tool: "claude",
+    loadsTogether: false,
     label: "Claude Code subagent",
     patterns: ["**/.claude/agents/**/*.md"],
     frontmatter: {
@@ -100,12 +112,16 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "claude-command",
+    tool: "claude",
+    loadsTogether: false,
     label: "Claude Code command",
     patterns: ["**/.claude/commands/**/*.md"],
     frontmatter: { schema: fields(claudeSkillFields) },
   },
   {
     id: "skill",
+    tool: "skills",
+    loadsTogether: false,
     label: "Agent skill",
     patterns: ["**/SKILL.md"],
     frontmatter: {
@@ -121,6 +137,8 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "cursor-rule",
+    tool: "cursor",
+    loadsTogether: true,
     label: "Cursor rule",
     patterns: ["**/.cursor/rules/**/*.mdc"],
     frontmatter: {
@@ -133,9 +151,17 @@ export const FILE_KINDS: readonly FileKind[] = [
     },
     limits: { maxLines: 500, reason: "Cursor's documentation recommends under 500 lines" },
   },
-  { id: "cursor-legacy", label: "Cursor rules (legacy file)", patterns: ["**/.cursorrules"] },
+  {
+    id: "cursor-legacy",
+    tool: "cursor",
+    loadsTogether: true,
+    label: "Cursor rules (legacy file)",
+    patterns: ["**/.cursorrules"],
+  },
   {
     id: "devin-rule",
+    tool: "devin",
+    loadsTogether: true,
     label: "Devin Desktop (Windsurf) rule",
     patterns: ["**/.devin/rules/**/*.md", "**/.windsurf/rules/**/*.md"],
     frontmatter: {
@@ -153,16 +179,22 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "devin-global",
+    tool: "devin",
+    loadsTogether: true,
     label: "Devin Desktop (Windsurf) rules file",
     patterns: ["**/.windsurfrules", "**/.devin/global_rules.md", "**/.windsurf/global_rules.md"],
   },
   {
     id: "copilot-instructions",
+    tool: "copilot",
+    loadsTogether: true,
     label: "Copilot instructions",
     patterns: ["**/.github/copilot-instructions.md"],
   },
   {
     id: "vscode-instructions",
+    tool: "copilot",
+    loadsTogether: true,
     label: "Copilot scoped instructions",
     patterns: ["**/*.instructions.md"],
     frontmatter: {
@@ -172,6 +204,8 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "vscode-prompt",
+    tool: "copilot",
+    loadsTogether: false,
     label: "Copilot prompt",
     patterns: ["**/*.prompt.md"],
     frontmatter: {
@@ -180,6 +214,8 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "vscode-agent",
+    tool: "copilot",
+    loadsTogether: false,
     label: "Copilot custom agent",
     patterns: ["**/*.agent.md"],
     frontmatter: {
@@ -196,6 +232,8 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "agents-md",
+    tool: "agents",
+    loadsTogether: true,
     label: "Shared agent instructions",
     patterns: ["**/AGENTS.md", "**/AGENTS.override.md", "**/AGENTS.local.md", "**/AGENT.md"],
     imports: CLAUDE_IMPORTS,
@@ -203,6 +241,8 @@ export const FILE_KINDS: readonly FileKind[] = [
   },
   {
     id: "gemini-md",
+    tool: "gemini",
+    loadsTogether: true,
     label: "Gemini CLI instructions",
     patterns: ["**/GEMINI.md"],
     imports: GEMINI_IMPORTS,
@@ -210,7 +250,13 @@ export const FILE_KINDS: readonly FileKind[] = [
 ];
 
 /** For user-defined globs and files named on the command line. */
-export const PLAIN_KIND: FileKind = { id: "instructions", label: "Instructions", patterns: [] };
+export const PLAIN_KIND: FileKind = {
+  id: "instructions",
+  tool: "other",
+  loadsTogether: false,
+  label: "Instructions",
+  patterns: [],
+};
 
 export const KIND_IDS: readonly string[] = [...FILE_KINDS.map((kind) => kind.id), PLAIN_KIND.id];
 

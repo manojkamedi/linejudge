@@ -29,6 +29,11 @@ export interface Diagnostic {
   message: string;
   suggestion?: string;
   related?: RelatedLocation;
+  /**
+   * Only on model findings. False means the model's quote is not in the file, so
+   * the finding is probably invented and must never fail a build.
+   */
+  verified?: boolean;
 }
 
 export type EntryType = "file" | "directory" | "symlink" | "other";

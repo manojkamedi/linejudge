@@ -1,3 +1,4 @@
+import { SEMANTIC_RULES } from "./semantic/rules.js";
 import type { Severity } from "./types.js";
 
 export interface RuleInfo {
@@ -8,7 +9,8 @@ export interface RuleInfo {
 
 const DOCS_BASE = "https://github.com/manojkamedi/linejudge/blob/main/docs/rules";
 
-export const RULES = [
+/** Offline rules, and the note that a model check was incomplete. */
+const STATIC_RULES: readonly RuleInfo[] = [
   {
     id: "broken-reference",
     summary: "A link or import points to a file that does not exist",
@@ -22,16 +24,15 @@ export const RULES = [
   { id: "invalid-frontmatter", summary: "Frontmatter that the tool cannot use", defaultSeverity: "error" },
   { id: "duplicate-heading", summary: "Two sibling sections have the same heading", defaultSeverity: "warning" },
   { id: "secret-detected", summary: "The file contains what looks like a live credential", defaultSeverity: "error" },
-] as const satisfies readonly RuleInfo[];
+  { id: "partly-evaluated", summary: "The model could not be shown every file", defaultSeverity: "warning" },
+];
 
-export type RuleId = (typeof RULES)[number]["id"];
+export const RULES: readonly RuleInfo[] = [...STATIC_RULES, ...SEMANTIC_RULES];
 
-export const RULE_IDS: readonly RuleId[] = RULES.map((rule) => rule.id);
+export const RULE_IDS: readonly string[] = RULES.map((rule) => rule.id);
 
-export function ruleInfo(id: RuleId): RuleInfo {
-  const info = RULES.find((rule) => rule.id === id);
-  if (!info) throw new Error(`Unknown rule: ${id}`);
-  return info;
+export function defaultSeverity(id: string): Severity {
+  return RULES.find((rule) => rule.id === id)?.defaultSeverity ?? "warning";
 }
 
 export function ruleDocsUrl(id: string): string {

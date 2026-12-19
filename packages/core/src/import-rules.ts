@@ -1,12 +1,15 @@
 import type { SkippedPath } from "./discover.js";
 import type { ImportSyntax } from "./kinds.js";
 import { findImports, type ImportCandidate } from "./references.js";
-import type { RuleId } from "./rules.js";
 import type { SourceFile, Workspace } from "./source.js";
-import type { Range } from "./types.js";
+import type { Range, Severity } from "./types.js";
 
 export interface Finding {
-  ruleId: RuleId;
+  ruleId: string;
+  /** Replaces the rule's default. Set for model findings only. */
+  severity?: Severity;
+  /** See Diagnostic.verified. */
+  verified?: boolean;
   file: string;
   range: Range;
   message: string;
@@ -21,7 +24,7 @@ interface ImportEdge {
   target: string;
 }
 
-const CAN_HOLD_IMPORTS = /\.(?:md|mdx|mdc|markdown|txt)$/i;
+export const CAN_HOLD_IMPORTS = /\.(?:md|mdx|mdc|markdown|txt)$/i;
 
 /**
  * Follows the imports of one instruction file the way its tool does, breadth
@@ -94,7 +97,7 @@ export async function checkImports(
     });
   }
   findings.push(...(await findCycles(workspace, entry, edges)));
-  return { findings, loaded: [...edges.keys()], skipped };
+  return { findings, loaded: [...depth.keys()], skipped };
 }
 
 /** Reports each import that leads back to a file already being loaded. */
