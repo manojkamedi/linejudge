@@ -58,6 +58,8 @@ export async function discover(
   config: Config,
   paths: readonly string[] = [],
   signal?: AbortSignal,
+  /** The root as the caller wrote it. It can differ from the real path, as /tmp does on macOS. */
+  givenRoot = root,
 ): Promise<Discovery> {
   const ignored = globMatcher(config.ignore);
   const included = config.include ? globMatcher(config.include) : () => true;
@@ -118,7 +120,8 @@ export async function discover(
   const folders: string[] = [];
   if (paths.length === 0) await scan("");
   for (const given of paths) {
-    const path = relativeInside(root, given, host.caseSensitive);
+    const path =
+      relativeInside(givenRoot, given, host.caseSensitive) ?? relativeInside(root, given, host.caseSensitive);
     if (path === null) throw new PathError(`${given} is outside the workspace`);
     const real = await host.realPath(join(root, path));
     const info = real === null ? null : await host.stat(real);

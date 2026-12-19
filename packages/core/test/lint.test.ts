@@ -283,6 +283,16 @@ describe("which files are checked", () => {
     expect(files).toEqual([{ path: "notes.md", kind: "instructions" }]);
   });
 
+  test("accepts paths below a workspace that is itself reached through a link", async () => {
+    const host = new MemoryHost({ "a/CLAUDE.md": "@gone.md", "/link": { link: "/repo" } });
+    const check = (path: string) => lint({ host, root: "/link", config: DEFAULT_CONFIG, paths: [path] });
+    for (const path of ["/link/a/CLAUDE.md", "/repo/a/CLAUDE.md", "/link/a", "/link"]) {
+      expect(brief((await check(path)).diagnostics), path).toEqual(["a/CLAUDE.md:1:1 broken-reference"]);
+    }
+    await expect(check("/link/gone.md")).rejects.toThrow("/link/gone.md does not exist");
+    await expect(check("/other/x.md")).rejects.toThrow("outside the workspace");
+  });
+
   test("rejects paths that are missing or outside", async () => {
     await expect(lintTree({ "CLAUDE.md": "x" }, {}, ["/repo/gone"])).rejects.toThrow("does not exist");
     await expect(lintTree({ "CLAUDE.md": "x" }, {}, ["/other"])).rejects.toThrow("outside the workspace");

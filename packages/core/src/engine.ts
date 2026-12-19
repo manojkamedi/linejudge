@@ -43,10 +43,11 @@ export async function lint(options: LintOptions): Promise<LintResult> {
         'for example "rules": { "contradiction": "warning" }.',
     );
   }
-  const root = await host.realPath(toPosix(options.root));
+  const givenRoot = toPosix(options.root);
+  const root = await host.realPath(givenRoot);
   if (root === null) throw new Error(`The workspace ${options.root} does not exist`);
 
-  const found = await discover(host, root, config, options.paths?.map(toPosix), signal);
+  const found = await discover(host, root, config, options.paths?.map(toPosix), signal, givenRoot);
   const workspace = new Workspace(host, root);
   const skipped = [...found.skipped];
   const findings: Finding[] = found.outside.map(({ path }) => ({
