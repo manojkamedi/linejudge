@@ -1,7 +1,7 @@
 import { CONFIG_FILE_NAME, type Diagnostic, type Range, RULE_IDS, ruleDocsUrl } from "linejudge-core";
 import * as vscode from "vscode";
 import { moveRange } from "./ranges.js";
-import { shortList, turnOffRule } from "./text.js";
+import { shorten, turnOffRule } from "./text.js";
 
 const SEVERITIES = {
   error: vscode.DiagnosticSeverity.Error,
@@ -105,7 +105,7 @@ export class QuickFixes implements vscode.CodeActionProvider {
     const actions: vscode.CodeAction[] = [];
     for (const { suggestion, range: where } of found) {
       if (!suggestion) continue;
-      const title = `Replace with: ${shortList([suggestion.replace(/\s+/g, " ").slice(0, 60)])}`;
+      const title = `Replace with: ${shorten(suggestion)}`;
       const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
       action.edit = new vscode.WorkspaceEdit();
       action.edit.replace(document.uri, toEditorRange(where), suggestion);

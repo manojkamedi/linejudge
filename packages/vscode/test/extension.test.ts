@@ -4,10 +4,10 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { FILE_KINDS, PROVIDER_IDS, SEMANTIC_RULES } from "linejudge-core";
+import { FILE_KINDS, PROVIDER_IDS, PROVIDERS, SEMANTIC_RULES } from "linejudge-core";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type Edit, moveRange } from "../src/ranges.js";
-import { findJson, shortList, turnOffRule } from "../src/text.js";
+import { findJson, shorten, shortList, turnOffRule } from "../src/text.js";
 import { type FakeDocument, fakeContext, state, Uri, window, workspace } from "./fake-vscode.js";
 
 vi.mock("vscode", () => import("./fake-vscode.js"));
@@ -79,6 +79,12 @@ describe("text", () => {
     expect(shortList(["a", "b"])).toBe("a, b");
     expect(shortList(["a", "b", "c"], 1)).toBe("a and 2 more");
   });
+
+  test("shows that a long text goes on", () => {
+    expect(shorten("Log  errors\nwith the logger.")).toBe("Log errors with the logger.");
+    expect(shorten("Log errors with the logger.", 14)).toBe("Log errors...");
+    expect(shorten("\u{1F6B2}\u{1F6B2}\u{1F6B2}\u{1F6B2}\u{1F6B2}", 4)).toBe("\u{1F6B2}...");
+  });
 });
 
 describe("the manifest", () => {
@@ -93,6 +99,11 @@ describe("the manifest", () => {
     const { properties } = manifest.contributes.configuration;
     expect(properties["linejudge.provider"].enum).toEqual(["editor", ...PROVIDER_IDS]);
     expect(properties["linejudge.modelRules"].items.enum).toEqual(SEMANTIC_RULES.map((rule) => rule.id));
+  });
+
+  test("calls every service by the name that the messages use", () => {
+    const { enumItemLabels } = manifest.contributes.configuration.properties["linejudge.provider"];
+    expect(enumItemLabels).toEqual(["Editor", ...PROVIDER_IDS.map((id) => PROVIDERS[id].label)]);
   });
 
   test("a workspace cannot decide where text and keys are sent", () => {
@@ -182,6 +193,59 @@ describe("the model check", () => {
     expect(questions()).toHaveLength(1);
     expect(requests).toEqual([]);
     expect(shown("AGENTS.md")).toBeUndefined();
+  });
+
+  test("says that it is asking only after the user has agreed", async () => {
+    const order: string[] = [];
+    window.withProgress.mockImplementation((options) => {
+      order.push(options.title);
+    });
+    window.showInformationMessage.mockImplementation(async () => {
+      order.push("question");
+      return order.length === 1 ? undefined : "Send";
+    });
+    const check = create();
+    const document = open("AGENTS.md") as never;
+    await check.checkFile(document, "command");
+    expect(order).toEqual(["question"]);
+    await check.checkFile(document, "command");
+    expect(order).toEqual(["question", "question", expect.stringMatching(/^Linejudge: asking 127\.0\.0\.1/)]);
+  });
+
+  test("the progress message ends with the check, even when the check fails", async () => {
+    agree();
+    let hasEnded = false;
+    window.withProgress.mockImplementation(async (_options, task) => {
+      await task({ report() {} }, { onCancellationRequested() {} });
+      hasEnded = true;
+    });
+    state.settings.set("serverAddress", "http://127.0.0.1:1/v1");
+    await create().checkFile(open("AGENTS.md") as never, "command");
+    expect(window.showErrorMessage).toHaveBeenCalledWith(expect.stringContaining("could not be reached"));
+    await vi.waitFor(() => expect(hasEnded).toBe(true));
+  });
+
+  test("Cancel in the progress message stops the request without an error message", async () => {
+    agree();
+    let pressCancel = () => {};
+    window.withProgress.mockImplementation((_options, task) =>
+      task(
+        { report() {} },
+        {
+          onCancellationRequested: (listener: () => void) => {
+            pressCancel = listener;
+          },
+        },
+      ),
+    );
+    beforeAnswer = () => {
+      pressCancel();
+      return new Promise((resolve) => setTimeout(resolve, 50));
+    };
+    await create().checkFile(open("AGENTS.md") as never, "command");
+    expect(requests).toHaveLength(1);
+    expect(shown("AGENTS.md")).toBeUndefined();
+    expect(window.showErrorMessage).not.toHaveBeenCalled();
   });
 
   test("shows the number of files and tokens before every check of the whole workspace", async () => {

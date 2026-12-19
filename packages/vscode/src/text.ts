@@ -21,6 +21,16 @@ export function findJson(answer: string): unknown {
   return null;
 }
 
+/** One line of at most this many characters. Three dots show that the text goes on. */
+export function shorten(text: string, most = 60): string {
+  const characters = [...text.replace(/\s+/g, " ").trim()];
+  if (characters.length <= most) return characters.join("");
+  return `${characters
+    .slice(0, most - 3)
+    .join("")
+    .trimEnd()}...`;
+}
+
 /** "a.md, b.md and 3 more" */
 export function shortList(names: readonly string[], most = 5): string {
   if (names.length <= most) return names.join(", ");

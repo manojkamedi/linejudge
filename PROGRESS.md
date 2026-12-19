@@ -48,6 +48,14 @@
 - A second Claude model checked all 92 labels without knowing the answers. It confirmed every label and agreed
   that both findings are wrong, so no label was disputed.
 
+**The extension, used like a person would** (12-19-2026)
+
+- The packaged extension passed 74 checks in VS Code 1.128 and again in 1.151: typing and undo, quick fixes, the
+  model check with a server on the same PC, API keys, an untrusted folder, both themes and a narrow window.
+- Fixed on the way: "asking ..." was shown before the user had agreed, a long suggestion was cut without a sign, a
+  damaged configuration was marked at line 1 instead of where it breaks, a missing key was called a rejected one,
+  and one service had two names.
+
 ## Next
 
 - Publish: npm, then the extension.
@@ -61,5 +69,5 @@
 - File symlinks are tested with an in-memory file system only. Folder links are tested on disk.
 - The seeded cases and their labels were written by a Claude model, and checked by a Claude model. The planted
   problems are easy to spot, so expect lower numbers on real files. A person should check a sample.
-- The model check in the editor is tested with a stand-in for the editor. Nobody has tried it with Copilot yet.
+- The model check in the editor is tested with a stand-in server. Nobody has tried it with Copilot or in Cursor yet.
 - The answer cache is never cleaned up. Delete the folder to empty it.

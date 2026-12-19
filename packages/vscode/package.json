@@ -121,7 +121,7 @@
             "OpenRouter",
             "Gemini",
             "Ollama",
-            "Other server"
+            "Custom server"
           ],
           "enumDescriptions": [
             "The language models built into the editor, for example through Copilot. Needs no key.",
@@ -142,14 +142,14 @@
           "default": "",
           "scope": "machine",
           "order": 2,
-          "markdownDescription": "The model to ask, as the service names it. With `editor` you can leave this empty and choose from a list."
+          "markdownDescription": "The model to ask, as the service names it. With Editor you can leave this empty and choose from a list."
         },
         "linejudge.serverAddress": {
           "type": "string",
           "default": "",
           "scope": "machine",
           "order": 3,
-          "markdownDescription": "Address of the other server, for example `http://localhost:1234/v1`. Only used when the service is `custom`."
+          "markdownDescription": "Address of the custom server, for example `http://localhost:1234/v1`. Only used when the service is Custom server."
         },
         "linejudge.modelRules": {
           "type": "array",

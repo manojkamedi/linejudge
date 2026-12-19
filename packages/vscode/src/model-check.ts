@@ -56,6 +56,10 @@ export class ModelCheck implements vscode.Disposable {
     this.running?.abort();
     const controller = new AbortController();
     this.running = controller;
+    let endProgress = () => {};
+    const ended = new Promise<void>((resolve) => {
+      endProgress = resolve;
+    });
     try {
       const config = await readConfig(folder);
       if (trigger === "save" && path && !instructionKind(path, config)) return;
@@ -64,44 +68,53 @@ export class ModelCheck implements vscode.Disposable {
       const chosen = await this.withRules(config, provider, trigger);
       if (!chosen) return;
       const isCurrent = documentVersions();
-      const options = {
-        location: trigger === "save" ? vscode.ProgressLocation.Window : vscode.ProgressLocation.Notification,
-        title: `Linejudge: asking ${provider.host}`,
-        cancellable: true,
-      };
-      await vscode.window.withProgress(options, async (_, token) => {
-        token.onCancellationRequested(() => controller.abort());
-        const result = await lint({
-          host: await editorHost(folder),
-          root: folder.uri.fsPath,
-          config: chosen,
-          paths: path ? [`${folder.uri.fsPath}/${path}`] : [],
-          signal: controller.signal,
-          semantic: {
-            provider,
-            cache: createFileCache(vscode.Uri.joinPath(this.context.globalStorageUri, "answers").fsPath),
-            beforeSend: (plan) => this.confirm(plan, path === null, trigger),
+      const result = await lint({
+        host: await editorHost(folder),
+        root: folder.uri.fsPath,
+        config: chosen,
+        paths: path ? [`${folder.uri.fsPath}/${path}`] : [],
+        signal: controller.signal,
+        semantic: {
+          provider,
+          cache: createFileCache(vscode.Uri.joinPath(this.context.globalStorageUri, "answers").fsPath),
+          beforeSend: async (plan) => {
+            const isAllowed = await this.confirm(plan, path === null, trigger);
+            // Not earlier, because "asking" next to the question would look as if the text were already sent.
+            if (isAllowed) this.showProgress(provider.host, trigger, controller, ended);
+            return isAllowed;
           },
-        });
-        // Text that has changed since is no longer what the model saw.
-        if (controller.signal.aborted || !isCurrent()) return;
-        if (result.semantic?.declined) return;
-        const isFromModel = ({ ruleId, verified }: Diagnostic) =>
-          verified !== undefined || ruleId === "partly-evaluated";
-        const found = result.diagnostics.filter(isFromModel);
-        if (path === null) this.findings.clearAll();
-        this.findings.set(
-          folder,
-          result.files.map((file) => file.path),
-          found,
-        );
-        if (trigger === "command") this.report(found.length, result.files.length);
+        },
       });
+      // Text that has changed since is no longer what the model saw.
+      if (controller.signal.aborted || !isCurrent()) return;
+      if (result.semantic?.declined) return;
+      const isFromModel = ({ ruleId, verified }: Diagnostic) => verified !== undefined || ruleId === "partly-evaluated";
+      const found = result.diagnostics.filter(isFromModel);
+      if (path === null) this.findings.clearAll();
+      this.findings.set(
+        folder,
+        result.files.map((file) => file.path),
+        found,
+      );
+      if (trigger === "command") this.report(found.length, result.files.length);
     } catch (error) {
       if (!controller.signal.aborted) this.explain(error, trigger);
     } finally {
+      endProgress();
       if (this.running === controller) this.running = undefined;
     }
+  }
+
+  private showProgress(host: string, trigger: Trigger, controller: AbortController, ended: Promise<void>): void {
+    const options = {
+      location: trigger === "save" ? vscode.ProgressLocation.Window : vscode.ProgressLocation.Notification,
+      title: `Linejudge: asking ${host}`,
+      cancellable: true,
+    };
+    void vscode.window.withProgress(options, (_, token) => {
+      token.onCancellationRequested(() => controller.abort());
+      return ended;
+    });
   }
 
   private report(findings: number, files: number): void {
