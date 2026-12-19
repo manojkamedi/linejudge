@@ -1,0 +1,13 @@
+# linejudge
+
+Checks the instruction files that AI coding agents read (CLAUDE.md, AGENTS.md, Cursor rules,
+Copilot instructions and similar) and reports each problem at its exact line. It works offline
+and never changes a file.
+
+```sh
+npx linejudge
+npx linejudge --format sarif > linejudge.sarif
+```
+
+Needs Node 22.14 or later. Rules, configuration and status:
+<https://github.com/manojkamedi/linejudge#readme>

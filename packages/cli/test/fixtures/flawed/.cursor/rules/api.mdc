@@ -1,0 +1,7 @@
+---
+description: API conventions
+globs: src/api/**/*.ts
+alwaysApply: sometimes
+---
+
+Validate every request body with zod.

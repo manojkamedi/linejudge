@@ -1,0 +1,40 @@
+{
+  "name": "linejudge",
+  "version": "0.1.0",
+  "description": "Checks CLAUDE.md, AGENTS.md, Cursor rules, Copilot instructions and similar files, and reports problems with exact line ranges.",
+  "license": "MIT",
+  "author": "manojkamedi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manojkamedi/linejudge.git",
+    "directory": "packages/cli"
+  },
+  "bugs": "https://github.com/manojkamedi/linejudge/issues",
+  "homepage": "https://github.com/manojkamedi/linejudge#readme",
+  "keywords": [
+    "claude-md",
+    "agents-md",
+    "cursor-rules",
+    "copilot-instructions",
+    "linter",
+    "sarif",
+    "cli"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "bin": {
+    "linejudge": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/clean.mjs dist && esbuild src/cli.ts --bundle --packages=external --external:linejudge-core --platform=node --target=node22 --format=esm --sourcemap --outfile=dist/cli.js",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "linejudge-core": "0.1.0"
+  }
+}
