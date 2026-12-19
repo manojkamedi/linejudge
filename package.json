@@ -1,0 +1,32 @@
+{
+  "name": "linejudge-monorepo",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/cli"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "node scripts/test.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/mdast": "4.0.4",
+    "@types/node": "22.20.8",
+    "@types/picomatch": "4.0.3",
+    "ajv": "8.20.0",
+    "ajv-draft-04": "1.0.0",
+    "ajv-formats": "3.0.1",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

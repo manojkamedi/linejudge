@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.tgz
+*.vsix
+.linejudge-cache/
+bench/cache/
+# Private working notes, not part of the project
+prompts/
