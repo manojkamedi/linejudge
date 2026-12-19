@@ -67,8 +67,8 @@
 - Four fresh reviewers looked at the engine, the extension with the benchmark, the security and the documentation. Their
   points were reproduced one by one. [Decisions](docs/DECISIONS.md#review-before-the-first-release) has what follows
   from them.
-- Security: odd names cannot lead out of the checked folder any more, small hostile files cannot hang the tool, and the
-  action runs no code from the checkout.
+- Security: odd names cannot lead out of the checked folder any more, the small hostile files that were found no longer
+  hang the tool, and the action runs no code from the checkout.
 - Correctness: fewer false alarms for Claude Code, VS Code, Codex and Devin Desktop files, and a file that could not be
   checked no longer looks clean.
 - Extension: findings disappear with their problem in every case that was found, and a running model check is not dropped
@@ -78,6 +78,29 @@
   and not its label.
 
 ## Next
+
+A second fresh review looked at these fixes. Its points have to be closed before anything is published, each with a test
+that fails first:
+
+1. `secrets.ts`: `-----BEGIN PRIVATE KEY-----` followed by `Version:` 40 times, or by thousands of blank lines, hangs the
+   tool. Find the key without one large regular expression, in linear time.
+2. `secrets.ts`: real private keys in some layouts are no longer found and would reach the model: in comments (`#`, `//`,
+   `*`), in lists, with line numbers, joined with `+`, as Python bytes, with `\` at the end of a line, in JSON inside
+   JSON, with `<br>` or backticks, or with words after the first line.
+3. `engine.ts`: when CLAUDE.md imports an AGENTS.md that cannot be checked, the run still ends with 0. The entry with
+   `kind` has to win.
+4. `engine.ts`, `plan.ts`: files that the user names, such as `prompts/a.yaml`, are silently not sent. Only a link to a
+   file with another name, such as `.env`, should be left out.
+5. `config.ts`: `{a,aa}+b` and a row of `[a]+` get around the limits for patterns. Refuse `+` after `]` and `}`.
+6. `offline-check.ts`, `findings.ts`: after a check of all files, a finding stays when another program fixes a file that
+   is not open, when a `customGlobs` entry is removed, or when a file can no longer be checked.
+7. `plan.ts`: AGENTS.override.md replaces AGENTS.md only for Codex. Compare AGENTS.md with the files of other tools.
+8. `file-rules.ts`: a link whose title repeats the target is marked inside the title.
+
+Decided, not done yet: the number of tokens announced before a model check is too low. Use 529 for each request plus
+1.58 times the simple estimate, which is within 2% of what Claude counted in the benchmark.
+
+Then:
 
 - Publish: npm, the extension, then the action in the GitHub Marketplace.
 

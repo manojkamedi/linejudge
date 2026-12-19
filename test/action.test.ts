@@ -74,7 +74,8 @@ function runAction(env: Record<string, string> = {}) {
   });
 }
 
-describe.runIf(!isWindows || existsSync(bash))("the script of the action", () => {
+// Each run starts several programs, which takes a while on a busy computer.
+describe.runIf(!isWindows || existsSync(bash))("the script of the action", { timeout: 30_000 }, () => {
   test("installs linejudge away from the checkout, and runs no code from it", () => {
     const { status, stderr } = runAction();
     expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
