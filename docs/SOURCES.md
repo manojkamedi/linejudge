@@ -27,7 +27,8 @@ All checked on 12-19-2026.
 
 ## Model providers
 
-All checked on 12-19-2026 in the documentation. No live request has been made yet.
+All checked on 12-19-2026 in the documentation. Claude has also answered the real requests of the benchmark. The
+other services have not been tried live yet.
 
 | Fact                                                                                                                                                          | Source                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |

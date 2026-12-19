@@ -396,11 +396,24 @@ describe("tables and defaults", () => {
     const otherPrompt = variant({ model: "old-prompt", promptVersion: "0" });
     const section = readmeSection([older, otherCorpus, otherPrompt, perfect], current);
     expect(section.match(/`ambiguity`/g)).toHaveLength(1);
-    expect(section).toMatch(/\| openai\/oracle \| all rules at once \| `ambiguity` \| 100% \[\d\d-100\] of 23 \|/);
-    expect(section).toContain("12-19-2026, 131 cases");
+    expect(section).toMatch(/\| openai\/oracle \| `ambiguity` \| 23 of 23 \(\d\d-100%\) \| 23 of 23 \(\d\d-100%\) \|/);
+    expect(section).toContain(
+      "- **openai/oracle** found 92 of 92 planted problems, and 92 of its 92 reports were right (12-19-2026, 131 cases).",
+    );
     expect(section).not.toContain("old-");
     const history = historyDocument([older, otherCorpus, otherPrompt, perfect]);
     expect(history.match(/`ambiguity`/g)).toHaveLength(4);
+    expect(history).toMatch(/\| openai\/oracle \| all rules at once \| `ambiguity` \| 100% \[\d\d-100\] of 23 \|/);
+  });
+
+  test("the README shows only what the published tool does, the history shows every run", () => {
+    const experiment = variant({ model: "experiment", strategy: { rules: "separate", recheck: true } });
+    expect(readmeSection([perfect, experiment], current)).not.toContain("experiment");
+    expect(historyDocument([perfect, experiment])).toContain("openai/experiment | one rule at a time, re-checked");
+  });
+
+  test("a score without any mistake does not look certain", () => {
+    expect(historyDocument([perfect])).not.toContain("[100-100]");
   });
 
   test("says so when there are no results", () => {

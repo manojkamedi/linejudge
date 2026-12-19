@@ -1,6 +1,7 @@
 import { PROVIDER_IDS } from "linejudge-core";
 import type { RealResult } from "./real.js";
 import { type RunInfo, type SeededResult, SHIPPED_STRATEGY, type Strategy } from "./run.js";
+import type { RuleScore } from "./score.js";
 import type { Estimate } from "./stats.js";
 
 export type Result = SeededResult | RealResult;
@@ -20,17 +21,71 @@ export function replaceSection(document: string, section: string): string {
   return `${document.slice(0, start + START.length)}\n\n${section}\n\n${document.slice(end)}`;
 }
 
-/** The README section: the newest run of each model with the current prompt and corpus. */
+/**
+ * The README section: the newest run of each model with the current prompt and corpus, asked the way the
+ * published tool asks. In plain words, because most readers do not know precision and recall.
+ */
 export function readmeSection(results: readonly Result[], current: Current): string {
-  const seeded = newest(results.filter((result) => result.kind === "seeded").filter((run) => isCurrent(run, current)));
+  const shipped = results.filter(isShipped);
+  const seeded = newest(shipped.filter((result) => result.kind === "seeded").filter((run) => isCurrent(run, current)));
   const real = newest(
-    results.filter((result) => result.kind === "real").filter((run) => run.promptVersion === current.promptVersion),
+    shipped.filter((result) => result.kind === "real").filter((run) => run.promptVersion === current.promptVersion),
   );
-  const parts = ["### Seeded corpus"];
-  parts.push(seeded.length > 0 ? seededTable(seeded) : "No results for the current prompt and corpus yet.");
-  parts.push("### Real files, marked by hand");
-  parts.push(real.length > 0 ? realTable(real) : "No results for the current prompt yet.");
+  const parts = ["### Cases with planted problems"];
+  parts.push(seeded.length > 0 ? plainSeededTable(seeded) : "No results for the current prompt and corpus yet.");
+  parts.push("### Real files, marked by a person");
+  parts.push(real.length > 0 ? plainRealTable(real) : "No results for the current prompt yet.");
   return parts.join("\n\n");
+}
+
+function plainSeededTable(runs: readonly SeededResult[]): string {
+  const rows = runs.flatMap((run) =>
+    Object.entries(run.rules).map(([ruleId, { right, wrong, labels, precision, recall }]) => [
+      `${run.provider}/${run.model}`,
+      `\`${ruleId}\``,
+      outOf(right, right + wrong, precision),
+      outOf(right, labels, recall),
+    ]),
+  );
+  const explanation =
+    "In brackets: where the true rate probably lies (95% interval). Reports that the tool itself marks as unverified " +
+    "are not counted. The [full history](bench/RESULTS.md) has every number.";
+  // The answer comes first. The table is for those who want to know more.
+  const answers = runs.map((run) => {
+    const sum = (count: (score: RuleScore) => number) =>
+      Object.values(run.rules).reduce((total, score) => total + count(score), 0);
+    const [right, reported, planted] = [
+      sum((score) => score.right),
+      sum((score) => score.right + score.wrong),
+      sum((score) => score.labels),
+    ];
+    return (
+      `- **${run.provider}/${run.model}** found ${right} of ${planted} planted problems, and ${right} of its ${reported} ` +
+      `reports were right (${day(run.date)}, ${run.corpus.cases} cases).${withoutAnswer(run)}`
+    );
+  });
+  const header = ["Model", "Check", "Reports that were right", "Planted problems found"];
+  return `${answers.join("\n")}\n\n${table(header, rows)}\n\n${explanation}`;
+}
+
+function plainRealTable(runs: readonly RealResult[]): string {
+  const rows = runs.flatMap((run) =>
+    Object.entries(run.rules).map(([ruleId, { right, marked, precision }]) => [
+      `${run.provider}/${run.model}`,
+      `\`${ruleId}\``,
+      outOf(right, marked, precision),
+      String(run.files),
+      day(run.date),
+    ]),
+  );
+  return table(["Model", "Check", "Reports that were right", "Files", "Date"], rows);
+}
+
+/** "23 of 25 (75-98%)" */
+function outOf(count: number, total: number, estimate: Estimate | null): string {
+  if (!estimate) return "none";
+  const percent = (value: number) => Math.round(value * 100);
+  return `${count} of ${total} (${percent(estimate.low)}-${percent(estimate.high)}%)`;
 }
 
 /** Every run ever recorded, newest first. */
@@ -41,7 +96,7 @@ export function historyDocument(results: readonly Result[]): string {
   const ordered = [...results].sort((a, b) => (a.date < b.date ? 1 : -1));
   const seeded = ordered.filter((result) => result.kind === "seeded");
   const real = ordered.filter((result) => result.kind === "real");
-  const parts = [intro, "## Seeded corpus", seeded.length > 0 ? seededTable(seeded, true) : "No runs yet."];
+  const parts = [intro, "## Seeded corpus", seeded.length > 0 ? seededTable(seeded) : "No runs yet."];
   parts.push("## Real files, marked by hand", real.length > 0 ? realTable(real) : "No runs yet.");
   return `${parts.join("\n\n")}\n`;
 }
@@ -54,7 +109,7 @@ export function measuredPrecision(
   const runs = newest(results.filter((result) => result.kind === "seeded").filter((run) => isCurrent(run, current)));
   // Claude Code can be measured here, but the published tool cannot use it, so it has no defaults.
   const usable = runs.filter((run) => PROVIDER_IDS.some((id) => id === run.provider));
-  const shipped = usable.filter((run) => strategyName(run.strategy) === strategyName(SHIPPED_STRATEGY));
+  const shipped = usable.filter(isShipped);
   return Object.fromEntries(
     shipped.map((run) => [
       `${run.provider}/${run.model}`,
@@ -81,6 +136,10 @@ export const MEASURED_PRECISION: Readonly<Record<string, Readonly<Record<string,
 `;
 }
 
+function isShipped(run: RunInfo): boolean {
+  return strategyName(run.strategy) === strategyName(SHIPPED_STRATEGY);
+}
+
 function isCurrent(run: SeededResult, current: Current): boolean {
   return run.corpus.hash === current.corpusHash && run.promptVersion === current.promptVersion;
 }
@@ -97,32 +156,37 @@ export function strategyName({ rules, recheck }: Strategy): string {
   return `${rules === "together" ? "all rules at once" : "one rule at a time"}${recheck ? ", re-checked" : ""}`;
 }
 
-function seededTable(runs: readonly SeededResult[], history = false): string {
-  const header = ["Model", "Requests", "Rule", "Precision", "Recall", "F1", "Exact lines", "Unverified"];
-  if (history) header.push("Date", "Prompt", "Corpus");
+function seededTable(runs: readonly SeededResult[]): string {
+  const measures = ["Precision", "Recall", "F1", "Exact lines", "Unverified"];
+  const header = ["Model", "Requests", "Rule", ...measures, "Date", "Prompt", "Corpus"];
   const rows = runs.flatMap((run) =>
-    Object.entries(run.rules).map(([ruleId, score]) => {
-      const row = [
-        `${run.provider}/${run.model}`,
-        strategyName(run.strategy),
-        `\`${ruleId}\``,
-        `${share(score.precision)} of ${score.right + score.wrong}`,
-        `${share(score.recall)} of ${score.labels}`,
-        share(score.f1),
-        share(score.exactLines, false),
-        share(score.unverifiedShare, false),
-      ];
-      if (history) row.push(day(run.date), run.promptVersion, run.corpus.hash);
-      return row;
-    }),
+    Object.entries(run.rules).map(([ruleId, score]) => [
+      `${run.provider}/${run.model}`,
+      strategyName(run.strategy),
+      `\`${ruleId}\``,
+      `${share(score.precision)} of ${score.right + score.wrong}`,
+      `${share(score.recall)} of ${score.labels}`,
+      share(score.f1),
+      share(score.exactLines, false),
+      share(score.unverifiedShare, false),
+      day(run.date),
+      run.promptVersion,
+      run.corpus.hash,
+    ]),
   );
   const notes = runs.map((run) => {
-    const failed = run.failed.length > 0 ? ` ${run.failed.length} cases got no usable answer and count as missed.` : "";
     const { inputTokens, outputTokens } = run.usage;
     const tokens = `${number(inputTokens)} input and ${number(outputTokens)} output tokens`;
-    return `- ${run.provider}/${run.model}, ${strategyName(run.strategy)}: ${day(run.date)}, ${run.corpus.cases} cases, ${number(run.requests)} requests, ${tokens}.${failed}`;
+    return `- ${run.provider}/${run.model}, ${strategyName(run.strategy)}: ${day(run.date)}, ${run.corpus.cases} cases, ${number(run.requests)} requests, ${tokens}.${withoutAnswer(run)}`;
   });
-  return `${table(header, rows)}\n\nIn brackets: the 95% interval.\n\n${notes.join("\n")}`;
+  const explanation =
+    "In brackets: the 95% interval. It is left out for an F1 without any mistake, because drawing the cases again " +
+    "cannot show how uncertain such a score is.";
+  return `${table(header, rows)}\n\n${explanation}\n\n${notes.join("\n")}`;
+}
+
+function withoutAnswer({ failed }: SeededResult): string {
+  return failed.length > 0 ? ` ${failed.length} cases got no usable answer and count as missed.` : "";
 }
 
 function realTable(runs: readonly RealResult[]): string {
@@ -147,7 +211,8 @@ function table(header: readonly string[], rows: readonly (readonly string[])[]):
 function share(estimate: Estimate | null, withInterval = true): string {
   if (!estimate) return "none";
   const percent = (value: number) => `${Math.round(value * 100)}`;
-  const interval = withInterval ? ` [${percent(estimate.low)}-${percent(estimate.high)}]` : "";
+  const interval =
+    withInterval && estimate.high > estimate.low ? ` [${percent(estimate.low)}-${percent(estimate.high)}]` : "";
   return `${percent(estimate.value)}%${interval}`;
 }
 

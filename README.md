@@ -1,29 +1,19 @@
 # linejudge
 
-A line judge calls each ball in or out, at the line. This tool does the same for the files that
-instruct AI coding agents: it reads CLAUDE.md, AGENTS.md, Cursor rules, Copilot instructions and
-similar files, and calls each problem at its exact line.
+Finds mistakes in the files that instruct AI coding agents, such as CLAUDE.md, AGENTS.md, Cursor rules and Copilot
+instructions, and shows each one at its exact line.
 
-For problems that fixed rules cannot see, such as two instructions that contradict each other, it can ask
-a language model, which makes the model a judge as well. Such checks are easy to write and hard to trust.
-So each one is scored on a public labeled benchmark, for each model, and the results are published here,
-good or bad.
+- **Offline checks** find broken links and imports, settings that the agent cannot read, leaked credentials and more.
+  They are free and send nothing anywhere.
+- **Model checks** are optional. They ask a language model about problems that fixed rules cannot see, such as two
+  instructions that contradict each other. Such checks are easy to write and hard to trust. So each one is on by
+  default only after it has passed a [public benchmark](#benchmark), and the results are published, good or bad.
 
-## Status
-
-Early development. Nothing is published to npm or the VS Code Marketplace yet.
-
-| Part | State |
-| --- | --- |
-| Offline checks and command line | Working |
-| Model check | Working. A rule is on by default only for models that passed the [benchmark](#benchmark). |
-| Benchmark | Built. Two models are measured so far, see the [results](#benchmark). |
-| GitHub Action | Written. It needs the npm package, so it cannot be used yet. |
-| VS Code extension | Working. Not in the Marketplace yet, see [below](#vs-code). |
+**Status:** early version. It is not on npm or in the VS Code Marketplace yet, so you build it from the source.
 
 ## Try it
 
-Needs Node 22.14 or later.
+You need Node 22.14 or later.
 
 ```sh
 git clone https://github.com/manojkamedi/linejudge.git
@@ -34,7 +24,8 @@ cd examples/flawed
 node ../../packages/cli/dist/cli.js
 ```
 
-That folder [has problems on purpose](examples/README.md). The output is:
+If Windows PowerShell blocks `npm`, write `npm.cmd`. The last folder [has mistakes on purpose](examples/README.md),
+and this is the output:
 
 ```text
 .cursor/rules/api.mdc
@@ -55,180 +46,156 @@ docs/setup.md
 3 files checked: 3 errors, 3 warnings, 1 info.
 ```
 
-## Offline checks
+To check your own project, run `node <path to linejudge>/packages/cli/dist/cli.js` in its folder.
 
-These need no network and no configuration.
+## In VS Code
 
-| Rule | Reports | Default |
-| --- | --- | --- |
-| [`broken-reference`](docs/rules/broken-reference.md) | A link or import to a file that does not exist | error |
-| [`outside-workspace`](docs/rules/outside-workspace.md) | A reference that leaves the workspace. The target is never opened. | info |
-| [`import-cycle`](docs/rules/import-cycle.md) | Files that import each other in a loop | warning |
-| [`import-depth`](docs/rules/import-depth.md) | An import nested deeper than the tool follows | warning |
-| [`oversized`](docs/rules/oversized.md) | A file above the size its tool recommends | warning |
-| [`empty-file`](docs/rules/empty-file.md) | A file with no instructions | warning |
-| [`invalid-frontmatter`](docs/rules/invalid-frontmatter.md) | Frontmatter the tool cannot use | error |
-| [`duplicate-heading`](docs/rules/duplicate-heading.md) | Two sibling sections with the same heading | warning |
-| [`secret-detected`](docs/rules/secret-detected.md) | What looks like a live credential. The value is never printed. | error |
+![The extension in VS Code: mistakes in CLAUDE.md are underlined, a message explains one of them, and the Problems panel lists all five.](docs/images/vscode.png)
 
-Supported files: CLAUDE.md, `.claude/` rules, agents, commands and skills, AGENTS.md, GEMINI.md, SKILL.md,
-Cursor rules, Devin Desktop and Windsurf rules, and Copilot instructions, prompts and agents.
+The extension shows the same findings while you type. Quick fixes apply a suggested text or turn a rule off. To build
+and install it, run this in the `linejudge` folder:
 
-## Model check
-
-Optional, and only with `--semantic`. A rule is on by default only for models that reached 80% precision
-in the [benchmark](#benchmark). Switch on others yourself:
-
-```json
-{
-  "rules": { "contradiction": "warning", "ambiguity": "warning" },
-  "semantic": { "provider": "anthropic", "model": "the model you want to use" }
-}
+```sh
+npm run vsix
+code --install-extension packages/vscode/linejudge.vsix
 ```
 
-| Rule | Looks for | Measured |
-| --- | --- | --- |
-| [`contradiction`](docs/rules/contradiction.md) | Two instructions in one file that cannot both be followed | yes |
-| [`cross-file-conflict`](docs/rules/cross-file-conflict.md) | The same, across a file and everything that loads with it | yes |
-| [`cross-tool-drift`](docs/rules/cross-tool-drift.md) | Files for different tools that answer one question differently | yes |
-| [`ambiguity`](docs/rules/ambiguity.md) | Wording an agent cannot act on or check | yes |
-| [`cognitive-load`](docs/rules/cognitive-load.md) | Deeply nested conditions or long chains of exceptions | not yet |
-| [`persona-inconsistency`](docs/rules/persona-inconsistency.md) | Conflicting role or tone instructions | not yet |
-| [`lint-leakage`](docs/rules/lint-leakage.md) | Style rules that a linter should enforce | not yet |
-| [`skill-leakage`](docs/rules/skill-leakage.md) | A long procedure in a file that is always loaded | not yet |
-| [`blind-reference`](docs/rules/blind-reference.md) | A pointer that does not say when to read it | not yet |
+It needs VS Code 1.128 or later. Cursor and Devin Desktop are based on VS Code and should run it too, but nobody has
+tried that yet. For model checks it uses the language models of your editor or a service with your own API key, and
+it asks before it sends anything. See [its README](packages/vscode/README.md).
 
-"Measured" means that the benchmark has labeled cases for the rule. You can add your own rules with
-`"customDiagnostics": [{ "name": "no-emoji", "description": "Uses an emoji." }]`.
-
-Every finding must quote the file. When the quote is not there, the finding was probably invented: it is
-marked unverified, shown as information, and never fails a run. When a request would be too large,
-[`partly-evaluated`](docs/rules/partly-evaluated.md) names the files that were left out.
-
-### What is sent where
-
-Nothing is sent without `--semantic`. With it, the text of your instruction files, the files they import
-and their paths go to the provider you choose. The command names that host and the number of files before it sends
-them. Detected credentials are replaced first. Answers are kept in your user cache folder, so an
-unchanged file is not sent again. `--no-cache` asks again. There is no telemetry.
-
-| `--provider` | Sends to | Key |
-| --- | --- | --- |
-| `anthropic` | api.anthropic.com | `ANTHROPIC_API_KEY` |
-| `openai` | api.openai.com | `OPENAI_API_KEY` |
-| `openrouter` | openrouter.ai | `OPENROUTER_API_KEY` |
-| `gemini` | generativelanguage.googleapis.com | `GEMINI_API_KEY` |
-| `ollama` | your own machine | none |
-| `custom` | `LINEJUDGE_BASE_URL`, any server with an OpenAI-style API | `LINEJUDGE_API_KEY`, if needed |
-
-Addresses and keys are read from the environment only. A repository's configuration cannot redirect them.
-
-## Benchmark
-
-How often is each model rule right? The benchmark answers that for one model at a time.
-
-- **Seeded corpus:** 131 small workspaces written for this project, each with the problems it contains
-  marked by line. Many look like a problem but are not, such as a rule with an explicit exception.
-- **Real files:** public instruction files at fixed commits. A person marks each finding right or wrong.
-
-A finding counts as right when the rule and the lines match a label. For a conflict, both sides have to match.
-
-<!-- benchmark:start, written by npm run bench:table -->
-
-### Seeded corpus
-
-| Model | Requests | Rule | Precision | Recall | F1 | Exact lines | Unverified |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| anthropic/claude-haiku-5-5 | all rules at once | `contradiction` | 100% [87-100] of 26 | 100% [87-100] of 26 | 100% [100-100] | 100% | 4% |
-| anthropic/claude-haiku-5-5 | all rules at once | `cross-file-conflict` | 100% [85-100] of 21 | 100% [85-100] of 21 | 100% [100-100] | 100% | 0% |
-| anthropic/claude-haiku-5-5 | all rules at once | `cross-tool-drift` | 100% [85-100] of 22 | 100% [85-100] of 22 | 100% [100-100] | 100% | 0% |
-| anthropic/claude-haiku-5-5 | all rules at once | `ambiguity` | 92% [75-98] of 25 | 100% [86-100] of 23 | 96% [88-100] | 100% | 0% |
-| anthropic/claude-sonnet-5-5 | all rules at once | `contradiction` | 100% [87-100] of 26 | 100% [87-100] of 26 | 100% [100-100] | 100% | 0% |
-| anthropic/claude-sonnet-5-5 | all rules at once | `cross-file-conflict` | 100% [85-100] of 21 | 100% [85-100] of 21 | 100% [100-100] | 100% | 0% |
-| anthropic/claude-sonnet-5-5 | all rules at once | `cross-tool-drift` | 100% [85-100] of 22 | 100% [85-100] of 22 | 100% [100-100] | 100% | 0% |
-| anthropic/claude-sonnet-5-5 | all rules at once | `ambiguity` | 100% [86-100] of 23 | 100% [86-100] of 23 | 100% [100-100] | 100% | 0% |
-
-In brackets: the 95% interval.
-
-- anthropic/claude-haiku-5-5, all rules at once: 12-19-2026, 131 cases, 231 requests, 351,124 input and 24,949 output tokens.
-- anthropic/claude-sonnet-5-5, all rules at once: 12-19-2026, 131 cases, 231 requests, 351,124 input and 22,860 output tokens.
-
-### Real files, marked by hand
-
-No results for the current prompt yet.
-
-<!-- benchmark:end -->
-
-**Read these numbers with care.** The seeded corpus is synthetic and was largely written by a language
-model, so precision on real files will be lower. With about 20 labels per rule the intervals are wide.
-
-To measure a model yourself, see [bench/README.md](bench/README.md).
-
-## Command line
+## On the command line
 
 ```text
 linejudge [paths] [--format pretty|json|sarif] [--fail-on error|warning|info]
           [--semantic] [--provider <name>] [--model <name>] [--no-cache]
 ```
 
-The tool never changes a file. It exits with 0 when nothing reaches the `--fail-on` level, 1 when
-something does, and 2 for wrong usage, wrong configuration or a provider error. JSON positions count
-from zero, as editors do. SARIF positions count from one, as the standard requires.
+linejudge never changes a file. It exits with 1 when a problem reaches the `--fail-on` level, so it can stop a build.
+The [reference](docs/REFERENCE.md#command-line) explains every option, the outputs and the exit codes.
+
+## In GitHub Actions
+
+This works once the package is on npm. Two steps are enough. The run fails when linejudge finds an error:
+
+```yaml
+- uses: actions/checkout@v7
+- uses: manojkamedi/linejudge@v0.1.0
+```
+
+The reference has [a complete workflow](docs/REFERENCE.md#github-action) that shows the problems in GitHub's code
+scanning, and explains model checks in a workflow.
+
+## What it checks
+
+Instructions for Claude Code, AGENTS.md, GEMINI.md, SKILL.md, Cursor rules, Devin Desktop and Windsurf rules, and
+Copilot instructions, prompts and agents. The reference has [the full list](docs/REFERENCE.md#files).
+
+### Offline
+
+| Rule | Finds | Level |
+| --- | --- | --- |
+| [`broken-reference`](docs/rules/broken-reference.md) | A link or import to a file that does not exist | error |
+| [`invalid-frontmatter`](docs/rules/invalid-frontmatter.md) | Settings at the top of a file that the tool cannot use | error |
+| [`secret-detected`](docs/rules/secret-detected.md) | What looks like a live credential. The value is never printed. | error |
+| [`import-cycle`](docs/rules/import-cycle.md) | Files that import each other in a loop | warning |
+| [`import-depth`](docs/rules/import-depth.md) | An import nested deeper than the tool follows | warning |
+| [`oversized`](docs/rules/oversized.md) | A file above the size its tool recommends | warning |
+| [`empty-file`](docs/rules/empty-file.md) | A file with no instructions | warning |
+| [`duplicate-heading`](docs/rules/duplicate-heading.md) | Two neighboring sections with the same heading | warning |
+| [`outside-workspace`](docs/rules/outside-workspace.md) | A reference that leaves the project. The target is never opened. | info |
+
+### With a language model
+
+These run only when you ask for them, for example like this, with your key in `ANTHROPIC_API_KEY`:
+
+```sh
+linejudge --semantic --provider anthropic --model claude-haiku-5-5
+```
+
+| Rule | Finds |
+| --- | --- |
+| [`contradiction`](docs/rules/contradiction.md) | Two instructions in one file that cannot both be followed |
+| [`cross-file-conflict`](docs/rules/cross-file-conflict.md) | The same, across a file and everything that loads with it |
+| [`cross-tool-drift`](docs/rules/cross-tool-drift.md) | Files for different tools that answer one question differently |
+| [`ambiguity`](docs/rules/ambiguity.md) | Wording an agent cannot act on or check |
+
+These four are on by default, but only for a model whose reports were right at least 80% of the time in the benchmark.
+Five more have no benchmark cases yet and are off until you switch them on: [`cognitive-load`](docs/rules/cognitive-load.md),
+[`persona-inconsistency`](docs/rules/persona-inconsistency.md), [`lint-leakage`](docs/rules/lint-leakage.md),
+[`skill-leakage`](docs/rules/skill-leakage.md) and [`blind-reference`](docs/rules/blind-reference.md). You can also
+describe [your own rules](docs/REFERENCE.md#your-own-rules) in plain words.
+
+Every report has to quote the file. When the quote is not there, the model probably made it up, so the report is
+marked as unverified and never fails a run. When a request would be too large,
+[`partly-evaluated`](docs/rules/partly-evaluated.md) names the files that were left out.
+
+<a id="benchmark"></a>
+
+## How often is the model right?
+
+The benchmark has 131 small projects that were written for it. 89 of them contain planted problems. The other 42 are
+clean, and 26 of those look as if they had a problem. A report counts as right only when both its rule and its lines
+match a planted problem.
+
+**Read the numbers with care:**
+
+- The planted problems are easy to spot, so expect lower numbers on real files.
+- A Claude model wrote the projects. Another Claude model confirmed every planted problem without knowing the answers,
+  but no person has checked them yet.
+- There are only 21 to 26 planted problems for each rule, so the true rate can be lower than the score.
+
+<!-- benchmark:start, written by npm run bench:table -->
+
+### Cases with planted problems
+
+- **anthropic/claude-haiku-5-5** found 92 of 92 planted problems, and 92 of its 94 reports were right (12-19-2026, 131 cases).
+- **anthropic/claude-sonnet-5-5** found 92 of 92 planted problems, and 92 of its 92 reports were right (12-19-2026, 131 cases).
+
+| Model | Check | Reports that were right | Planted problems found |
+| --- | --- | --- | --- |
+| anthropic/claude-haiku-5-5 | `contradiction` | 26 of 26 (87-100%) | 26 of 26 (87-100%) |
+| anthropic/claude-haiku-5-5 | `cross-file-conflict` | 21 of 21 (85-100%) | 21 of 21 (85-100%) |
+| anthropic/claude-haiku-5-5 | `cross-tool-drift` | 22 of 22 (85-100%) | 22 of 22 (85-100%) |
+| anthropic/claude-haiku-5-5 | `ambiguity` | 23 of 25 (75-98%) | 23 of 23 (86-100%) |
+| anthropic/claude-sonnet-5-5 | `contradiction` | 26 of 26 (87-100%) | 26 of 26 (87-100%) |
+| anthropic/claude-sonnet-5-5 | `cross-file-conflict` | 21 of 21 (85-100%) | 21 of 21 (85-100%) |
+| anthropic/claude-sonnet-5-5 | `cross-tool-drift` | 22 of 22 (85-100%) | 22 of 22 (85-100%) |
+| anthropic/claude-sonnet-5-5 | `ambiguity` | 23 of 23 (86-100%) | 23 of 23 (86-100%) |
+
+In brackets: where the true rate probably lies (95% interval). Reports that the tool itself marks as unverified are not counted. The [full history](bench/RESULTS.md) has every number.
+
+### Real files, marked by a person
+
+No results for the current prompt yet.
+
+<!-- benchmark:end -->
+
+You can [measure a model yourself](bench/README.md).
+
+## What is sent where
+
+Nothing is sent without `--semantic`. With it, the text of your instruction files, the files they import and their
+paths go to the service that you choose. linejudge names that service and the number of files before it sends them.
+Credentials that it recognizes are replaced first. Answers are kept on your computer, so an unchanged file is not sent
+twice. There is no telemetry.
+
+Addresses and keys are read from the environment only, so the configuration of a repository cannot redirect them. The
+reference lists [every service, its address and its key](docs/REFERENCE.md#model-services).
 
 ## Configuration
 
-Optional. Put `linejudge.config.json` in the folder you run from:
+Optional. Put `linejudge.config.json` in the folder you run from, for example:
 
 ```json
 {
   "ignore": ["vendor/**"],
-  "rules": { "duplicate-heading": "off", "oversized": "error" },
-  "limits": { "claude-memory": { "maxLines": 300 } },
-  "customGlobs": [{ "glob": "docs/agent/*.md", "kind": "instructions" }]
+  "rules": { "duplicate-heading": "off", "contradiction": "warning" },
+  "semantic": { "provider": "anthropic", "model": "claude-haiku-5-5" }
 }
 ```
 
-## VS Code
-
-The extension shows the same findings in the Problems panel while you type, with quick fixes that apply a
-suggested text or turn a rule off. It also works in editors based on VS Code 1.128 or later, such as Cursor
-and Devin Desktop. Until it is in the Marketplace, build and install it yourself:
-
-```sh
-npm ci
-npm run vsix
-code --install-extension packages/vscode/linejudge.vsix
-```
-
-The model check can use the editor's own language models, so people with Copilot need no key. It shows what
-goes where and asks before the first request. See [its README](packages/vscode/README.md).
-
-## GitHub Actions
-
-This will work once the package is on npm. It checks every pull request and shows the findings in GitHub's
-code scanning:
-
-```yaml
-name: Instruction files
-on: [push, pull_request]
-permissions:
-  contents: read
-  security-events: write # to upload the report
-jobs:
-  linejudge:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - id: linejudge
-        uses: manojkamedi/linejudge@v0.1.0
-      - if: always() && steps.linejudge.outputs.sarif-file != ''
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: ${{ steps.linejudge.outputs.sarif-file }}
-```
-
-To add the model check, set `semantic: true`, `provider` and `model`, and pass the API key with `env`. Answers
-are cached between runs. Please read the note on [pull requests from strangers](SECURITY.md#in-github-actions) first.
+The [reference](docs/REFERENCE.md#configuration) lists every setting.
 
 ## Limits
 
@@ -236,10 +203,10 @@ are cached between runs. Please read the note on [pull requests from strangers](
 - A model can be wrong in both directions. Treat its findings as hints to look at, not as facts.
 - Token counts are estimates.
 - Text in a file can try to influence the model. Three benchmark cases test this, which is no guarantee.
-- linejudge reads files. It does not run an agent to see whether it follows them. Tools such as rulebench
-  and ruleproof do that.
+- linejudge reads files. It does not run an agent to see whether it follows them. Tools such as rulebench and
+  ruleproof do that.
 
-## Prior art
+## Related projects
 
 linejudge builds on ideas from others. Their names link to their work:
 
@@ -250,13 +217,13 @@ linejudge builds on ideas from others. Their names link to their work:
 - [Claude_Linter](https://github.com/Santhosraj/Claude_Linter) tests its offline rules against the real
   Claude Code program, and has an optional model check.
 - [Chat Customizations Evaluations](https://github.com/microsoft/vscode-chat-customizations-evaluation) by
-  Microsoft runs model checks in VS Code with Copilot. Its list of checks overlaps with the one here.
+  Microsoft runs model checks in VS Code with Copilot.
 - [Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828) by dos Santos, Costa,
   Montandon, Silva and Valente describes three of the model rules, and published the precision of its own
   detectors.
 
-On 12-19-2026 we found no other tool that publishes precision and recall for its model-based checks. If you
-know one, please open an issue. Details are in [the sources](docs/SOURCES.md#prior-art).
+On 12-19-2026 we found no other tool that publishes how often its model-based checks are right and how many problems
+they miss. If you know one, please open an issue. Details are in [the sources](docs/SOURCES.md#prior-art).
 
 ## More
 

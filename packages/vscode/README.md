@@ -3,6 +3,8 @@
 Checks the files that instruct AI coding agents, such as CLAUDE.md, AGENTS.md, Cursor rules and Copilot
 instructions, and shows each problem at its exact line in the Problems panel.
 
+![Mistakes in CLAUDE.md are underlined, a message explains one of them, and the Problems panel lists all five.](https://raw.githubusercontent.com/manojkamedi/linejudge/main/docs/images/vscode.png)
+
 ## Offline checks
 
 They run by themselves when you open or edit an instruction file. Nothing is sent anywhere. They find missing

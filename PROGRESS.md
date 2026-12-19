@@ -56,9 +56,16 @@
   damaged configuration was marked at line 1 instead of where it breaks, a missing key was called a rejected one,
   and one service had two names.
 
+**README and reference** (12-19-2026)
+
+- The README starts with the example and the use, and shows a real picture of the extension. The benchmark is
+  written in plain words there, and [every number](bench/RESULTS.md) stays in the history.
+- The details are in [a reference page](docs/REFERENCE.md). Tests keep it complete and check every link to a section.
+
 ## Next
 
-- Publish: npm, then the extension.
+- Finish the review before the release.
+- Publish: npm, the extension, then the action in the GitHub Marketplace.
 
 ## Known gaps
 

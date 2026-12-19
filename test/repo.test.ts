@@ -1,9 +1,9 @@
 // Keeps the documentation, the workflows and the versions in step with the code.
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createNodeHost, DEFAULT_CONFIG, lint, parseConfig, RULE_IDS } from "linejudge-core";
+import { createNodeHost, DEFAULT_CONFIG, FILE_KINDS, lint, parseConfig, RULE_IDS } from "linejudge-core";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
 import { run } from "../packages/cli/src/run.js";
@@ -46,7 +46,7 @@ describe("documentation", () => {
     }));
     const config = {
       ...DEFAULT_CONFIG,
-      ignore: ["prompts/**", "examples/flawed/**", "packages/cli/test/fixtures/**"],
+      ignore: ["prompts/**", "examples/flawed/**", "packages/cli/test/fixtures/**", "packages/vscode/.vscode-test/**"],
       customGlobs,
     };
     const { diagnostics, files } = await lint({ host: createNodeHost(), root, config });
@@ -114,4 +114,60 @@ test("no script starts before its constants are set", () => {
       file,
     ).toEqual([]);
   }
+});
+
+describe("sections and reference", () => {
+  const documents = [
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "PROGRESS.md",
+    "bench/README.md",
+    "examples/README.md",
+  ]
+    .concat(readdirSync(join(root, "docs")).flatMap((name) => (name.endsWith(".md") ? [`docs/${name}`] : [])))
+    .concat(RULE_IDS.map((id) => `docs/rules/${id}.md`))
+    .concat(["core", "cli", "vscode"].map((name) => `packages/${name}/README.md`));
+
+  /** The names that GitHub gives to the headings of a page, and those set by hand. */
+  const sections = (path: string) => {
+    const prose = read(path).replace(/^```[\s\S]*?^```/gm, "");
+    const own = [...prose.matchAll(/<a id="([^"]+)">/g)].map(([, id]) => id);
+    const headings = [...prose.matchAll(/^#{1,6} (.+)$/gm)].map(([, title = ""]) =>
+      title
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+        .replace(/\s/g, "-"),
+    );
+    return [...own, ...headings];
+  };
+
+  test("every link to a section leads to one", () => {
+    const home = "https://github.com/manojkamedi/linejudge#";
+    let links = 0;
+    for (const path of documents) {
+      for (const [, target = ""] of read(path).matchAll(/\]\(([^)\s]*#[^)\s]+)\)/g)) {
+        const [file = "", section = ""] = target.startsWith(home)
+          ? ["/README.md", target.slice(home.length)]
+          : target.split("#");
+        if (/^https?:/.test(file)) continue;
+        const page = file === "" ? path : file.startsWith("/") ? file.slice(1) : posix.join(posix.dirname(path), file);
+        // GitHub shows the README of the repository under this name.
+        if (section !== "readme") expect(sections(page), `${path} links to ${target}`).toContain(section);
+        links++;
+      }
+    }
+    expect(links).toBeGreaterThan(20);
+  });
+
+  test("the reference names every file kind, setting, option and input", () => {
+    const reference = read("docs/REFERENCE.md");
+    const settings = Object.keys(DEFAULT_CONFIG).concat("include");
+    const options = [...read("packages/cli/src/run.ts").matchAll(/^ {2}(--[a-z-]+)/gm)].map(([, name = ""]) => name);
+    const inputs = Object.keys(parse(read("action.yml")).inputs).filter((name) => name !== "command");
+    expect(options.length).toBeGreaterThan(6);
+    for (const name of [...FILE_KINDS.map((kind) => kind.id), ...settings, ...options, ...inputs]) {
+      expect(reference, name).toContain(`\`${name}\``);
+    }
+  });
 });
