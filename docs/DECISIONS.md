@@ -74,3 +74,10 @@ Small choices and the reason for each. Newest milestone last.
 - **Review files stay local.** They quote other projects. The saved result holds only places and marks.
 - **Every finding has to be marked before a real-world result is saved.** Skipping the hard ones would
   flatter the figure.
+- **Prompt version 2 says that files are named by their short id.** In the first trial on three cases a
+  model used the path, and good evidence was rejected. The tool now accepts both. This changed the
+  answer format only, not what counts as a problem.
+- **Claude Code can stand in for the API in the benchmark.** It needs a subscription and no API key.
+  Because it adds text of its own, its results are listed separately and decide no defaults.
+- **A second opinion on the labels is blind.** The reviewer sees neither the case name nor whether a claim
+  comes from a label or from a model, and only a person changes a label.

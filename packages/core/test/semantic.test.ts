@@ -175,6 +175,13 @@ describe("findings", () => {
     expect(diagnostics[0]?.message).toContain("Unverified");
   });
 
+  test("accepts the path in place of the short id, and the prompt asks for the id", async () => {
+    const script: Script = () => ({ findings: [finding({ file: "AGENTS.md", startLine: 3, endLine: 3 })] });
+    const { diagnostics, requests } = await judge(tree, script);
+    expect(diagnostics.map((found) => found.verified)).toEqual([true]);
+    expect(requests[0]?.system).toContain('such as "F1"');
+  });
+
   const other = { file: "F1", startLine: 5, endLine: 5, quote: "Use yarn." };
   const conflict = { ruleId: "contradiction", quote: "Use npm.", startLine: 4, endLine: 4, second: other };
 

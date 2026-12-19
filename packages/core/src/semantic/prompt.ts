@@ -5,7 +5,7 @@ import type { SemanticRule } from "./rules.js";
  * Change this with every change to the prompt, the rule instructions or the
  * answer format. Benchmark results and cached answers are tied to it.
  */
-export const PROMPT_VERSION = "1";
+export const PROMPT_VERSION = "2";
 
 export interface PromptFile {
   /** "F1", "F2" and so on. Short names leave less room for mistakes than paths. */
@@ -42,7 +42,8 @@ ${NOT_A_PROBLEM}
 - Report a finding only when you are confident that a careful reader would agree with it. When in doubt, leave it out.
 - Many files have no problem at all. An empty list is a valid and common answer.
 - Report each problem once, under the rule that fits best.
-- \`file\`, \`startLine\`, \`endLine\`: where the evidence is.
+- \`file\`: the \`id\` of the <file> element, such as "F1". Not its path.
+- \`startLine\`, \`endLine\`: the lines of the evidence.
 - \`quote\`: the shortest passage that shows the problem, copied exactly, without the line number prefix.
 - \`second\`: the other side of a conflict, in the same form. Use null for rules that are not about a conflict.
 - \`message\`: one or two plain sentences that say what is wrong and why it matters to the agent.

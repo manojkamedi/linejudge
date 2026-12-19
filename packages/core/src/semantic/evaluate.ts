@@ -322,8 +322,9 @@ function toFinding(unit: Unit, raw: RawFinding): Finding {
   return finding;
 }
 
-function fileOf(unit: Unit, id: string): PlannedFile | undefined {
-  return unit.files.find((_, index) => id === `F${index + 1}`);
+/** Models are asked for the short id, but some answer with the path. Both name one file exactly. */
+function fileOf(unit: Unit, name: string): PlannedFile | undefined {
+  return unit.files.find((file, index) => name === `F${index + 1}` || name === file.path);
 }
 
 function findEvidence(unit: Unit, evidence: NonNullable<RawFinding["second"]>): Evidence | null {
