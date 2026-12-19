@@ -95,7 +95,9 @@ function failure(request: JsonRequest, status: number, text: string, attempts: n
   const detail = said ? ` It said: ${said}` : "";
   const tried = attempts > 1 ? ` after ${attempts} attempts` : "";
   const reasons: Record<number, string> = {
-    401: "rejected the API key. Check that it is current and belongs to this provider.",
+    401: request.apiKey
+      ? "rejected the API key. Check that it is current and belongs to this provider."
+      : "asks for an API key, but none is set.",
     402: "reports a billing problem. Check the account's credit.",
     403: "refused access. Check what this API key is allowed to use.",
     404: "does not know this model or address. Check the model name.",

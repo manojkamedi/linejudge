@@ -247,6 +247,15 @@ describe("failures", () => {
     expect(JSON.stringify(error) + String(error) + (error as Error).stack).not.toContain(KEY);
   });
 
+  test("does not blame a key that was never set", async () => {
+    const server = { provider: "custom", baseUrl: "http://localhost:1234/v1", apiKey: undefined } as const;
+    const error = await scripted(server, { status: 401, body: {} })
+      .evaluate()
+      .catch((reason: unknown) => reason);
+    expect(String(error)).toContain("asks for an API key, but none is set");
+    expect(String(error)).not.toContain("rejected");
+  });
+
   test("tells invalid JSON from a reply that is not the API's", async () => {
     await expect(scripted({}, anthropicOk("Sure! Here you go")).evaluate()).rejects.toThrow(InvalidOutputError);
     await expect(scripted({}, { body: "<html>" }).evaluate()).rejects.toThrow("not JSON");
