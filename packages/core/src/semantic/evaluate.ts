@@ -51,6 +51,11 @@ export interface SemanticOptions {
   recheck?: boolean | undefined;
 }
 
+export interface Cost {
+  requests: number;
+  usage: TokenUsage;
+}
+
 export interface SemanticSummary {
   provider: string;
   model: string;
@@ -58,6 +63,8 @@ export interface SemanticSummary {
   rules: string[];
   requests: number;
   cached: number;
+  /** What the answers from the cache cost when they were first given. */
+  cachedCost: Cost;
   /** Requests that were not sent because the caller declined. */
   declined: number;
   usage: TokenUsage;
@@ -95,6 +102,15 @@ interface Request {
   user: string;
   key: string;
   answer: Answer | null;
+  cost: Cost;
+}
+
+const noCost = (): Cost => ({ requests: 0, usage: { inputTokens: 0, outputTokens: 0 } });
+
+function addCost(total: Cost, { requests, usage }: Cost): void {
+  total.requests += requests;
+  total.usage.inputTokens += usage.inputTokens;
+  total.usage.outputTokens += usage.outputTokens;
 }
 
 export async function evaluate(
@@ -117,20 +133,20 @@ export async function evaluate(
     model: provider.model,
     promptVersion: PROMPT_VERSION,
     rules: rules.map((rule) => rule.id),
-    requests: 0,
+    ...noCost(),
     cached: requests.length - open.length,
+    cachedCost: noCost(),
     declined: 0,
-    usage: { inputTokens: 0, outputTokens: 0 },
   };
+  for (const { cost } of requests) addCost(summary.cachedCost, cost);
   const allowed = open.length === 0 || !options.beforeSend || (await options.beforeSend(sendPlan(open, provider)));
   if (!allowed) summary.declined = open.length;
   else {
     await inParallel(open, signal, async (request, runSignal) => {
       const send = async <T>(format: z.ZodType<T>, system: string, user: string): Promise<T> => {
         const reply = await ask(provider, format, system, user, runSignal);
-        summary.requests += reply.requests;
-        summary.usage.inputTokens += reply.usage.inputTokens;
-        summary.usage.outputTokens += reply.usage.outputTokens;
+        addCost(request.cost, reply);
+        addCost(summary, reply);
         return reply.answer;
       };
       let answer = await send(request.format, request.system, request.user);
@@ -144,7 +160,7 @@ export async function evaluate(
         answer = { findings: answer.findings.filter((_, index) => confirmed.has(index + 1)) };
       }
       request.answer = answer;
-      await cache?.set(request.key, JSON.stringify(answer));
+      await cache?.set(request.key, JSON.stringify({ answer, ...request.cost }));
     });
   }
 
@@ -172,13 +188,18 @@ async function prepare(unit: Unit, { provider, cache, recheck = false }: Semanti
   // The prompts hold the rules, the paths and the full text of every file.
   const identity = JSON.stringify([PROMPT_VERSION, provider.fingerprint, recheck, system, user]);
   const key = createHash("sha256").update(identity).digest("hex");
-  const stored = (await cache?.get(key)) ?? null;
-  return { unit, format, system, blocks, user, key, answer: stored === null ? null : readStored(format, stored) };
+  const stored = readStored(format, (await cache?.get(key)) ?? null);
+  const { answer = null, requests = 0, usage = noCost().usage } = stored ?? {};
+  return { unit, format, system, blocks, user, key, answer, cost: { requests, usage } };
 }
 
-function readStored(format: Request["format"], stored: string): Answer | null {
+/** Returns null for a damaged entry, which is then asked for again. */
+function readStored(format: Request["format"], stored: string | null): (Cost & { answer: Answer }) | null {
+  if (stored === null) return null;
+  const usage = z.strictObject({ inputTokens: z.number(), outputTokens: z.number() });
+  const entry = z.strictObject({ answer: format, requests: z.number(), usage });
   try {
-    return format.safeParse(JSON.parse(stored)).data ?? null;
+    return entry.safeParse(JSON.parse(stored)).data ?? null;
   } catch {
     return null;
   }

@@ -182,7 +182,7 @@ function fileName({
   model,
   strategy,
 }: Pick<Result, "date" | "provider" | "model" | "strategy">): string {
-  const stamp = date.slice(0, 16).replace(":", "-");
+  const stamp = date.slice(0, 19).replaceAll(":", "-");
   const name = [stamp, provider, model, strategy.rules, ...(strategy.recheck ? ["recheck"] : [])].join("_");
   return name.replace(/[^\w.-]+/g, "-");
 }

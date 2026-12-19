@@ -109,7 +109,7 @@ function seededTable(runs: readonly SeededResult[], history = false): string {
     const failed = run.failed.length > 0 ? ` ${run.failed.length} cases got no usable answer and count as missed.` : "";
     const { inputTokens, outputTokens } = run.usage;
     const tokens = `${number(inputTokens)} input and ${number(outputTokens)} output tokens`;
-    return `- ${run.provider}/${run.model}, ${strategyName(run.strategy)}: ${day(run.date)}, ${run.corpus.cases} cases, ${number(run.requests)} requests, ${number(run.cachedAnswers)} answers from the cache, ${tokens}.${failed}`;
+    return `- ${run.provider}/${run.model}, ${strategyName(run.strategy)}: ${day(run.date)}, ${run.corpus.cases} cases, ${number(run.requests)} requests, ${tokens}.${failed}`;
   });
   return `${table(header, rows)}\n\nIn brackets: the 95% interval.\n\n${notes.join("\n")}`;
 }

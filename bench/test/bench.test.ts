@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Diagnostic, type EvaluationProvider, lint, ProviderError } from "linejudge-core";
+import { type AnswerCache, type Diagnostic, type EvaluationProvider, lint, ProviderError } from "linejudge-core";
 import { describe, expect, test } from "vitest";
 import { numberLines } from "../../packages/core/src/quotes.js";
 import { isOnByDefault } from "../../packages/core/src/semantic/rules.js";
@@ -265,6 +265,20 @@ describe("running", () => {
     };
     await expect(judgeAll(corpus, options(provider))).rejects.toThrow("rejected the API key");
     expect(calls).toBeLessThan(20);
+  });
+
+  test("a run from stored answers reports the original cost, not zero", async () => {
+    const entries = new Map<string, string>();
+    const cache: AnswerCache = {
+      get: async (key) => entries.get(key) ?? null,
+      set: async (key, value) => {
+        entries.set(key, value);
+      },
+    };
+    const first = await runSeeded(few, { ...options(oracle(few)), cache }, DATE);
+    const second = await runSeeded(few, { ...options(oracle(few)), cache }, DATE);
+    expect(first.usage.inputTokens).toBeGreaterThan(0);
+    expect(second).toEqual({ ...first, cachedAnswers: first.requests });
   });
 
   test("a plan counts the requests and sends none", async () => {

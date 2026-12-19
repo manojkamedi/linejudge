@@ -33,9 +33,10 @@ export interface RunInfo {
   model: string;
   promptVersion: string;
   strategy: Strategy;
+  /** Requests and tokens behind all answers, including those that came from the cache. */
   requests: number;
-  cachedAnswers: number;
   usage: TokenUsage;
+  cachedAnswers: number;
 }
 
 export interface SeededResult extends RunInfo {
@@ -107,10 +108,13 @@ export async function judgeAll(workspaces: readonly Workspace[], options: JudgeO
         const result = await judge(files, options);
         findings.set(id, result.diagnostics.filter(isBenchmarked));
         if (result.semantic) {
-          totals.requests += result.semantic.requests;
           totals.cachedAnswers += result.semantic.cached;
-          totals.usage.inputTokens += result.semantic.usage.inputTokens;
-          totals.usage.outputTokens += result.semantic.usage.outputTokens;
+          // An answer from the cache still cost something once. Leaving that out would make a repeated run look free.
+          for (const { requests, usage } of [result.semantic, result.semantic.cachedCost]) {
+            totals.requests += requests;
+            totals.usage.inputTokens += usage.inputTokens;
+            totals.usage.outputTokens += usage.outputTokens;
+          }
         }
       } catch (error) {
         if (!(error instanceof ProviderError)) throw error;

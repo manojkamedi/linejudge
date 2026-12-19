@@ -412,6 +412,10 @@ describe("cache", () => {
     expect(second.diagnostics).toEqual(first.diagnostics);
     expect(second.requests).toHaveLength(0);
     expect(second.semantic).toMatchObject({ requests: 0, cached: 1, usage: { inputTokens: 0, outputTokens: 0 } });
+    // What the answer cost the first time stays known, so a benchmark can report it.
+    const { requests, usage } = first.semantic ?? {};
+    expect(second.semantic?.cachedCost).toEqual({ requests, usage });
+    expect(requests).toBe(1);
   });
 
   test("a change in the text, an import, the rules or the model asks again", async () => {
