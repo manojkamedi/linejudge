@@ -93,13 +93,14 @@ export interface JudgeOptions {
 }
 
 const PARALLEL_WORKSPACES = 4;
-const FAILURES_BEFORE_GIVING_UP = 3;
+const FAILURES_IN_A_ROW = 5;
 
 /** Runs the benchmarked model rules on every workspace and returns only their findings. */
 export async function judgeAll(workspaces: readonly Workspace[], options: JudgeOptions) {
   const findings = new Map<string, Diagnostic[]>();
   const failed = new Map<string, string>();
   const totals = { requests: 0, cachedAnswers: 0, usage: { inputTokens: 0, outputTokens: 0 } };
+  let failuresInARow = 0;
   const queue = workspaces.values();
 
   async function work(): Promise<void> {
@@ -107,6 +108,7 @@ export async function judgeAll(workspaces: readonly Workspace[], options: JudgeO
       try {
         const result = await judge(files, options);
         findings.set(id, result.diagnostics.filter(isBenchmarked));
+        failuresInARow = 0;
         if (result.semantic) {
           totals.cachedAnswers += result.semantic.cached;
           // An answer from the cache still cost something once. Leaving that out would make a repeated run look free.
@@ -119,8 +121,12 @@ export async function judgeAll(workspaces: readonly Workspace[], options: JudgeO
       } catch (error) {
         if (!(error instanceof ProviderError)) throw error;
         failed.set(id, error.message);
-        // A wrong key or model name fails every case. There is no point in trying all of them.
-        if (findings.size === 0 && failed.size >= FAILURES_BEFORE_GIVING_UP) throw error;
+        // A wrong key or a used-up limit fails every case from here on. The answers so far are stored.
+        if (++failuresInARow >= FAILURES_IN_A_ROW) {
+          throw new ProviderError(
+            `Stopped after ${FAILURES_IN_A_ROW} failures in a row. The last one: ${error.message}`,
+          );
+        }
       }
       options.onProgress?.(findings.size + failed.size, workspaces.length);
     }

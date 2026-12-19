@@ -21,7 +21,8 @@
     "bench:real": "npm run build --silent && node bench/dist/cli.js real",
     "bench:marks": "npm run build --silent && node bench/dist/cli.js marks",
     "bench:table": "npm run build --silent && node bench/dist/cli.js table && npm run build --silent",
-    "bench:check": "npm run build --silent && node bench/dist/cli.js table --check"
+    "bench:check": "npm run build --silent && node bench/dist/cli.js table --check",
+    "bench:claims": "npm run build --silent && node bench/dist/cli.js claims"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

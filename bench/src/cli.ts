@@ -10,9 +10,11 @@ import {
   type ProviderId,
   providerFromEnvironment,
 } from "linejudge-core";
+import { claudeCodeProvider } from "./claude-code.js";
 import { corpusHash, loadCorpus } from "./corpus.js";
+import { claimsDocument, collectClaims, compareClaims, parseClaims } from "./disputes.js";
 import { createReview, loadReal, MarksError, parseManifest, parseMarks, parseReviewRun, scoreMarks } from "./real.js";
-import { type JudgeOptions, judgeAll, planRun, runInfo, runSeeded, type Workspace } from "./run.js";
+import { type JudgeOptions, judgeAll, planRun, runInfo, runSeeded, type SeededResult, type Workspace } from "./run.js";
 import {
   historyDocument,
   measuredModule,
@@ -39,6 +41,8 @@ const HELP = `Usage:
   npm run bench:real -- --provider <name> --model <name>   Collect findings on real files for you to mark
   npm run bench:marks -- <review file>                     Compute the precision from your marks
   npm run bench:table                                      Update the README, the history and the defaults
+  npm run bench:claims                                     Write claims about the corpus for a blind second opinion
+  npm run bench:claims -- <review file>                    Compare that second opinion with the labels
 
 Options for the first two:
   --plan                        Show the number of requests and tokens, and send nothing
@@ -49,6 +53,7 @@ Options for the first two:
   --no-cache                    Ask again for answers that are already stored
 
 Providers: ${PROVIDER_IDS.join(", ")}. Keys come from the same environment variables as for linejudge.
+With a Claude subscription and no API key, use --provider claude-code and a full model name.
 `;
 
 class UsageError extends Error {}
@@ -77,6 +82,7 @@ try {
   else if (command === "real") await real();
   else if (command === "marks") marks();
   else if (command === "table") table();
+  else if (command === "claims") claims();
   else throw new UsageError(`Unknown command "${command}"`);
 } catch (error) {
   if (error instanceof UsageError) console.error(`${error.message}\n\n${HELP}`);
@@ -88,13 +94,17 @@ try {
 function judgeOptions(): JudgeOptions {
   const { provider, model, rules, recheck } = values;
   const id = PROVIDER_IDS.find((candidate): candidate is ProviderId => candidate === provider);
-  if (!id) throw new UsageError(`--provider must be one of ${PROVIDER_IDS.join(", ")}`);
+  if (!id && provider !== "claude-code") {
+    throw new UsageError(`--provider must be claude-code or one of ${PROVIDER_IDS.join(", ")}`);
+  }
   if (!model) throw new UsageError("--model is missing");
   if (rules !== "together" && rules !== "separate") throw new UsageError("--rules must be together or separate");
   const seconds = Number(values.timeout);
   if (!(seconds > 0)) throw new UsageError("--timeout must be a number of seconds");
   return {
-    provider: providerFromEnvironment({ provider: id, model, timeoutMs: seconds * 1000 }, process.env),
+    provider: id
+      ? providerFromEnvironment({ provider: id, model, timeoutMs: seconds * 1000 }, process.env)
+      : claudeCodeProvider({ model, timeoutMs: seconds * 1000 }),
     strategy: { rules, recheck },
     cache: values["no-cache"] ? undefined : createFileCache(folders.answers),
     onProgress: (done, total) => {
@@ -187,13 +197,42 @@ function fileName({
   return name.replace(/[^\w.-]+/g, "-");
 }
 
-/** With --check it changes nothing and fails when a file is out of date. */
-function table(): void {
-  const results = ["seeded", "real"].flatMap((kind) => {
+function readResults(): Result[] {
+  return ["seeded", "real"].flatMap((kind) => {
     const folder = join(folders.results, kind);
     const names = readdirSync(folder).filter((name) => name.endsWith(".json"));
     return names.sort().map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as Result);
   });
+}
+
+const SAMPLE_OF_UNDISPUTED_LABELS = 25;
+
+function claims(): void {
+  const given = positionals[0];
+  if (given) {
+    if (!given.endsWith(".md")) throw new UsageError("Name the review file, which ends in .md");
+    const written = parseClaims(readFileSync(given.replace(/\.md$/, ".key.json"), "utf8"));
+    console.log(compareClaims(written, parseMarks(readFileSync(given, "utf8"))));
+    return;
+  }
+  const cases = loadCorpus(folders.seeded);
+  const hash = corpusHash(cases);
+  const isCurrent = (result: Result): result is SeededResult => result.kind === "seeded" && result.corpus.hash === hash;
+  const collected = collectClaims(cases, readResults().filter(isCurrent), SAMPLE_OF_UNDISPUTED_LABELS);
+  const file = join(folders.review, `claims-${new Date().toISOString().slice(0, 19).replaceAll(":", "-")}.md`);
+  mkdirSync(folders.review, { recursive: true });
+  writeFileSync(file, claimsDocument(collected, cases));
+  writeFileSync(file.replace(/\.md$/, ".key.json"), JSON.stringify(collected, null, 2));
+  const path = relative(process.cwd(), file);
+  console.log(
+    `${collected.length} claims in ${path}. The .key.json file next to it holds the origins: do not open it.`,
+  );
+  console.log(`After marking, run: npm run bench:claims -- ${path}`);
+}
+
+/** With --check it changes nothing and fails when a file is out of date. */
+function table(): void {
+  const results = readResults();
   const current = { corpusHash: corpusHash(loadCorpus(folders.seeded)), promptVersion: PROMPT_VERSION };
   const readme = join(root, "README.md");
   const outputs: Array<[string, string]> = [

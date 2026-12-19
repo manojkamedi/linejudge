@@ -63,7 +63,7 @@ export function bootstrapF1(cases: readonly Counts[], seed = 1): Estimate | null
 }
 
 /** Mulberry32: small, fast and repeatable. Not for anything secret. */
-function generator(seed: number): () => number {
+export function generator(seed: number): () => number {
   let state = seed;
   return () => {
     state = (state + 0x6d2b79f5) | 0;

@@ -1,3 +1,4 @@
+import { PROVIDER_IDS } from "linejudge-core";
 import type { RealResult } from "./real.js";
 import { type RunInfo, type SeededResult, SHIPPED_STRATEGY, type Strategy } from "./run.js";
 import type { Estimate } from "./stats.js";
@@ -51,7 +52,9 @@ export function measuredPrecision(
   current: Current,
 ): Record<string, Record<string, number>> {
   const runs = newest(results.filter((result) => result.kind === "seeded").filter((run) => isCurrent(run, current)));
-  const shipped = runs.filter((run) => strategyName(run.strategy) === strategyName(SHIPPED_STRATEGY));
+  // Claude Code can be measured here, but the published tool cannot use it, so it has no defaults.
+  const usable = runs.filter((run) => PROVIDER_IDS.some((id) => id === run.provider));
+  const shipped = usable.filter((run) => strategyName(run.strategy) === strategyName(SHIPPED_STRATEGY));
   return Object.fromEntries(
     shipped.map((run) => [
       `${run.provider}/${run.model}`,

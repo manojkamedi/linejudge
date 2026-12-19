@@ -24,6 +24,31 @@ files: the table in the main README, the full history in [RESULTS.md](RESULTS.md
 To compare ways of asking, add `--rules separate` or `--recheck`. Only runs without these options
 decide the defaults, because that is what the published tool does.
 
+## Without an API key
+
+With a Claude subscription, Claude Code can answer instead. It has to be installed and signed in:
+
+```sh
+npm run bench -- --provider claude-code --model claude-haiku-5-5
+```
+
+Every request starts a new Claude Code in an empty folder, without tools, settings or memory, so it sees
+only the prompt. It counts against the limits of your subscription. When a limit is reached, the run
+stops, and the same command continues later. Claude Code adds text of its own to each request, so these
+results are listed as `claude-code/<model>` and do not decide any defaults.
+
+## Get a second opinion on the labels
+
+```sh
+npm run bench:claims
+```
+
+This writes a review file with every label that a model missed, every finding that was scored wrong, and
+25 other labels, mixed and without their origin. Someone who does not know the corpus marks each claim
+right or wrong. `npm run bench:claims -- <review file>` then lists the differences. It changes nothing:
+a person decides whether a label was a mistake. Do not change a label only because a model disagrees,
+since that would make every model look better than it is.
+
 ## Check real files
 
 ```sh

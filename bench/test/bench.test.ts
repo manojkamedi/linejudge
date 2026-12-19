@@ -254,7 +254,7 @@ describe("running", () => {
     expect(result.missed.map((label) => label.case)).toContain(bad);
   });
 
-  test("stops early when nothing works, as with a wrong key", async () => {
+  test("stops after several failures in a row, as with a wrong key or a used-up limit", async () => {
     let calls = 0;
     const provider: EvaluationProvider = {
       ...oracle(corpus),
@@ -390,13 +390,13 @@ describe("tables and defaults", () => {
   const variant = (changes: Partial<SeededResult>): SeededResult => ({ ...perfect, ...changes });
 
   test("shows the newest current run of each model, with intervals", async () => {
-    perfect = { ...(await runSeeded(corpus, options(oracle(corpus)), DATE)), promptVersion: "1" };
+    perfect = { ...(await runSeeded(corpus, options(oracle(corpus)), DATE)), provider: "openai", promptVersion: "1" };
     const older = variant({ date: "2026-12-01T10:00:00.000Z" });
     const otherCorpus = variant({ model: "old-corpus", corpus: { cases: 1, hash: "000000000000" } });
     const otherPrompt = variant({ model: "old-prompt", promptVersion: "0" });
     const section = readmeSection([older, otherCorpus, otherPrompt, perfect], current);
     expect(section.match(/`ambiguity`/g)).toHaveLength(1);
-    expect(section).toMatch(/\| fake\/oracle \| all rules at once \| `ambiguity` \| 100% \[\d\d-100\] of 23 \|/);
+    expect(section).toMatch(/\| openai\/oracle \| all rules at once \| `ambiguity` \| 100% \[\d\d-100\] of 23 \|/);
     expect(section).toContain("12-19-2026, 131 cases");
     expect(section).not.toContain("old-");
     const history = historyDocument([older, otherCorpus, otherPrompt, perfect]);
@@ -410,10 +410,11 @@ describe("tables and defaults", () => {
 
   test("only the strategy of the published tool decides the defaults, separately for each model", () => {
     const experiment = variant({ model: "experiment", strategy: { rules: "separate", recheck: true } });
-    const measured = measuredPrecision([perfect, experiment], current);
-    expect(Object.keys(measured)).toEqual(["fake/oracle"]);
-    expect(isOnByDefault("ambiguity", { id: "fake", model: "oracle" }, measured)).toBe(true);
-    expect(isOnByDefault("ambiguity", { id: "fake", model: "another" }, measured)).toBe(false);
+    const throughClaudeCode = variant({ provider: "claude-code" });
+    const measured = measuredPrecision([perfect, experiment, throughClaudeCode], current);
+    expect(Object.keys(measured)).toEqual(["openai/oracle"]);
+    expect(isOnByDefault("ambiguity", { id: "openai", model: "oracle" }, measured)).toBe(true);
+    expect(isOnByDefault("ambiguity", { id: "openai", model: "another" }, measured)).toBe(false);
     const edge = (value: number) =>
       isOnByDefault("ambiguity", { id: "p", model: "m" }, { "p/m": { ambiguity: value } });
     expect([edge(0.7999), edge(0.8)]).toEqual([false, true]);
