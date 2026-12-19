@@ -16,8 +16,8 @@ Early development. Nothing is published to npm or the VS Code Marketplace yet.
 | Part | State |
 | --- | --- |
 | Offline checks and command line | Working |
-| Model check | Working. Off by default until a model has been measured. |
-| Benchmark | Built. See the [results](#benchmark). |
+| Model check | Working. A rule is on by default only for models that passed the [benchmark](#benchmark). |
+| Benchmark | Built. One model is measured so far, see the [results](#benchmark). |
 | GitHub Action | Written. It needs the npm package, so it cannot be used yet. |
 | VS Code extension | Working. Not in the Marketplace yet, see [below](#vs-code). |
 
@@ -137,7 +137,16 @@ A finding counts as right when the rule and the lines match a label. For a confl
 
 ### Seeded corpus
 
-No results for the current prompt and corpus yet.
+| Model | Requests | Rule | Precision | Recall | F1 | Exact lines | Unverified |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| anthropic/claude-haiku-5-5 | all rules at once | `contradiction` | 100% [87-100] of 26 | 100% [87-100] of 26 | 100% [100-100] | 100% | 4% |
+| anthropic/claude-haiku-5-5 | all rules at once | `cross-file-conflict` | 100% [85-100] of 21 | 100% [85-100] of 21 | 100% [100-100] | 100% | 0% |
+| anthropic/claude-haiku-5-5 | all rules at once | `cross-tool-drift` | 100% [85-100] of 22 | 100% [85-100] of 22 | 100% [100-100] | 100% | 0% |
+| anthropic/claude-haiku-5-5 | all rules at once | `ambiguity` | 92% [75-98] of 25 | 100% [86-100] of 23 | 96% [88-100] | 100% | 0% |
+
+In brackets: the 95% interval.
+
+- anthropic/claude-haiku-5-5, all rules at once: 12-19-2026, 131 cases, 231 requests, 351,124 input and 24,949 output tokens.
 
 ### Real files, marked by hand
 

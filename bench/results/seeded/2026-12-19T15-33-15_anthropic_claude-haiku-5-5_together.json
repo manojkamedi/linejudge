@@ -1,0 +1,1352 @@
+{
+  "kind": "seeded",
+  "date": "2026-12-19T15:33:15.971Z",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "promptVersion": "2",
+  "strategy": {
+    "rules": "together",
+    "recheck": false
+  },
+  "requests": 231,
+  "cachedAnswers": 5,
+  "usage": {
+    "inputTokens": 351124,
+    "outputTokens": 24949
+  },
+  "corpus": {
+    "cases": 131,
+    "hash": "c287c91698d8"
+  },
+  "failed": [],
+  "rules": {
+    "contradiction": {
+      "labels": 26,
+      "right": 26,
+      "wrong": 0,
+      "repeats": 0,
+      "unverified": 1,
+      "precision": {
+        "value": 1,
+        "low": 0.871271076371412,
+        "high": 1
+      },
+      "recall": {
+        "value": 1,
+        "low": 0.871271076371412,
+        "high": 1
+      },
+      "f1": {
+        "value": 1,
+        "low": 1,
+        "high": 1
+      },
+      "exactLines": {
+        "value": 1,
+        "low": 0.871271076371412,
+        "high": 1
+      },
+      "unverifiedShare": {
+        "value": 0.037037037037037035,
+        "low": 0.006568145908046982,
+        "high": 0.18283466100127826
+      }
+    },
+    "cross-file-conflict": {
+      "labels": 21,
+      "right": 21,
+      "wrong": 0,
+      "repeats": 0,
+      "unverified": 0,
+      "precision": {
+        "value": 1,
+        "low": 0.8453609790128563,
+        "high": 1
+      },
+      "recall": {
+        "value": 1,
+        "low": 0.8453609790128563,
+        "high": 1
+      },
+      "f1": {
+        "value": 1,
+        "low": 1,
+        "high": 1
+      },
+      "exactLines": {
+        "value": 1,
+        "low": 0.8453609790128563,
+        "high": 1
+      },
+      "unverifiedShare": {
+        "value": 0,
+        "low": 0,
+        "high": 0.15463902098714374
+      }
+    },
+    "cross-tool-drift": {
+      "labels": 22,
+      "right": 22,
+      "wrong": 0,
+      "repeats": 0,
+      "unverified": 0,
+      "precision": {
+        "value": 1,
+        "low": 0.8513451233948545,
+        "high": 1
+      },
+      "recall": {
+        "value": 1,
+        "low": 0.8513451233948545,
+        "high": 1
+      },
+      "f1": {
+        "value": 1,
+        "low": 1,
+        "high": 1
+      },
+      "exactLines": {
+        "value": 1,
+        "low": 0.8513451233948545,
+        "high": 1
+      },
+      "unverifiedShare": {
+        "value": 0,
+        "low": 0,
+        "high": 0.14865487660514556
+      }
+    },
+    "ambiguity": {
+      "labels": 23,
+      "right": 23,
+      "wrong": 2,
+      "repeats": 0,
+      "unverified": 0,
+      "precision": {
+        "value": 0.92,
+        "low": 0.7503389087653979,
+        "high": 0.9777795989158738
+      },
+      "recall": {
+        "value": 1,
+        "low": 0.8568833796149266,
+        "high": 1
+      },
+      "f1": {
+        "value": 0.9583333333333334,
+        "low": 0.8823529411764706,
+        "high": 1
+      },
+      "exactLines": {
+        "value": 1,
+        "low": 0.8568833796149266,
+        "high": 1
+      },
+      "unverifiedShare": {
+        "value": 0,
+        "low": 0,
+        "high": 0.13319225276039096
+      }
+    }
+  },
+  "findings": [
+    {
+      "case": "ambiguity-appropriate-errors",
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 4,
+      "endLine": 4,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-avoid-complexity",
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-be-careful",
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-best-practices",
+      "ruleId": "ambiguity",
+      "file": ".devin/rules/terraform.md",
+      "startLine": 7,
+      "endLine": 7,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-common-sense",
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-enough-tests",
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-fast",
+      "ruleId": "ambiguity",
+      "file": ".cursorrules",
+      "startLine": 4,
+      "endLine": 4,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-good-quality",
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-keep-it-simple",
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-modern-look",
+      "ruleId": "ambiguity",
+      "file": "GEMINI.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-professional",
+      "ruleId": "ambiguity",
+      "file": "GEMINI.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-properly-documented",
+      "ruleId": "ambiguity",
+      "file": ".cursor/rules/docs.mdc",
+      "startLine": 8,
+      "endLine": 8,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-reasonable-size",
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-robust",
+      "ruleId": "ambiguity",
+      "file": ".windsurfrules",
+      "startLine": 3,
+      "endLine": 3,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-secure",
+      "ruleId": "ambiguity",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-sensible-names",
+      "ruleId": "ambiguity",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-think-hard",
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-two-vague-lines",
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-two-vague-lines",
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 9,
+      "endLine": 9,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-user-friendly",
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-usual-way",
+      "ruleId": "ambiguity",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "ambiguity-when-necessary",
+      "ruleId": "ambiguity",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "clean-cursor-unity",
+      "ruleId": "contradiction",
+      "file": ".cursor/rules/unity.mdc",
+      "startLine": 1,
+      "endLine": 1,
+      "outcome": "unverified"
+    },
+    {
+      "case": "clean-skill",
+      "ruleId": "ambiguity",
+      "file": ".claude/skills/add-carrier/SKILL.md",
+      "startLine": 7,
+      "endLine": 7,
+      "outcome": "wrong"
+    },
+    {
+      "case": "contradiction-answer-language",
+      "ruleId": "contradiction",
+      "file": "GEMINI.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-build-output",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 11,
+        "endLine": 11
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-commit-format",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-configuration-source",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-database-mocks",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 4,
+      "endLine": 4,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 7,
+        "endLine": 7
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-docstrings",
+      "ruleId": "contradiction",
+      "file": ".cursor/rules/python.mdc",
+      "startLine": 9,
+      "endLine": 9,
+      "second": {
+        "file": ".cursor/rules/python.mdc",
+        "startLine": 13,
+        "endLine": 13
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-error-wrapping",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 4,
+      "endLine": 4,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 7,
+        "endLine": 7
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-exports",
+      "ruleId": "contradiction",
+      "file": ".cursor/rules/react.mdc",
+      "startLine": 9,
+      "endLine": 9,
+      "second": {
+        "file": ".cursor/rules/react.mdc",
+        "startLine": 15,
+        "endLine": 15
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-full-test-run",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 4,
+      "endLine": 4,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 8,
+        "endLine": 8
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-imports",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 12,
+        "endLine": 12
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-indentation",
+      "ruleId": "contradiction",
+      "file": ".cursorrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".cursorrules",
+        "startLine": 7,
+        "endLine": 7
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-line-length",
+      "ruleId": "contradiction",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 8,
+        "endLine": 8
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-logging",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-main-branch",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-migrations",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 11,
+        "endLine": 11
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-new-dependencies",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 13,
+        "endLine": 13
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-package-manager",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 7,
+      "endLine": 7,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 12,
+        "endLine": 12
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-python-version",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 7,
+      "endLine": 7,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-squash",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-styling",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 11,
+        "endLine": 11
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-timestamps",
+      "ruleId": "contradiction",
+      "file": ".windsurfrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".windsurfrules",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-two-in-one-file",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 7,
+      "endLine": 7,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 18,
+        "endLine": 18
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-two-in-one-file",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 13,
+      "endLine": 13,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 23,
+        "endLine": 23
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "contradiction-unused-files",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-agents-import-null-checks",
+      "ruleId": "cross-file-conflict",
+      "file": "AGENTS.md",
+      "startLine": 7,
+      "endLine": 7,
+      "second": {
+        "file": "docs/typescript.md",
+        "startLine": 4,
+        "endLine": 4
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-agents-nested-release",
+      "ruleId": "cross-file-conflict",
+      "file": "sdk/python/AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-copilot-async",
+      "ruleId": "cross-file-conflict",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".github/instructions/handlers.instructions.md",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-copilot-comments",
+      "ruleId": "cross-file-conflict",
+      "file": ".github/instructions/rust.instructions.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-cursor-legacy-components",
+      "ruleId": "cross-file-conflict",
+      "file": ".cursorrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".cursor/rules/components.mdc",
+        "startLine": 6,
+        "endLine": 6
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-cursor-rules-quotes",
+      "ruleId": "cross-file-conflict",
+      "file": ".cursor/rules/frontend.mdc",
+      "startLine": 6,
+      "endLine": 6,
+      "second": {
+        "file": ".cursor/rules/general.mdc",
+        "startLine": 6,
+        "endLine": 6
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-devin-rules-framework",
+      "ruleId": "cross-file-conflict",
+      "file": ".devin/rules/dependencies.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": ".devin/rules/http.md",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-feature-flags",
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".claude/rules/simplicity.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-gemini-import-deploy",
+      "ruleId": "cross-file-conflict",
+      "file": "GEMINI.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "docs/deploy.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-gemini-nested-formatter",
+      "ruleId": "cross-file-conflict",
+      "file": "GEMINI.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "experiments/GEMINI.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-import-api-style",
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "docs/api-guide.md",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-import-chain",
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "docs/data.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-local-override-package-manager",
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.local.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-local-tests",
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.local.md",
+      "startLine": 1,
+      "endLine": 1,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-nested-absolute-rule",
+      "ruleId": "cross-file-conflict",
+      "file": "services/billing/AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 6,
+        "endLine": 6
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-nested-claude-language",
+      "ruleId": "cross-file-conflict",
+      "file": "tools/cli/CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-response-detail",
+      "ruleId": "cross-file-conflict",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.local.md",
+        "startLine": 1,
+        "endLine": 1
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-rule-test-framework",
+      "ruleId": "cross-file-conflict",
+      "file": ".claude/rules/testing.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 4,
+        "endLine": 4
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-rules-branch-names",
+      "ruleId": "cross-file-conflict",
+      "file": ".claude/rules/git.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".claude/rules/workflow.md",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-security-tokens",
+      "ruleId": "cross-file-conflict",
+      "file": ".claude/rules/frontend.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".claude/rules/auth.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "crossfile-three-files-one-conflict",
+      "ruleId": "cross-file-conflict",
+      "file": ".claude/rules/drivers.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-api-errors",
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-class-naming",
+      "ruleId": "cross-tool-drift",
+      "file": ".cursor/rules/naming.mdc",
+      "startLine": 6,
+      "endLine": 6,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-comment-language",
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-commit-style",
+      "ruleId": "cross-tool-drift",
+      "file": ".cursorrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-container-tool",
+      "ruleId": "cross-tool-drift",
+      "file": ".windsurfrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-css-approach",
+      "ruleId": "cross-tool-drift",
+      "file": ".devin/rules/ui.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-database-windsurf",
+      "ruleId": "cross-tool-drift",
+      "file": ".windsurfrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-default-branch",
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-deploy-target",
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-e2e-tool",
+      "ruleId": "cross-tool-drift",
+      "file": ".windsurfrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-indentation-gemini",
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-license-header",
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-linter",
+      "ruleId": "cross-tool-drift",
+      "file": ".cursor/rules/python.mdc",
+      "startLine": 6,
+      "endLine": 6,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-node-version",
+      "ruleId": "cross-tool-drift",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-package-manager-cursor",
+      "ruleId": "cross-tool-drift",
+      "file": ".cursor/rules/setup.mdc",
+      "startLine": 6,
+      "endLine": 6,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-state-library",
+      "ruleId": "cross-tool-drift",
+      "file": ".cursorrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": ".github/copilot-instructions.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-strictness-any",
+      "ruleId": "ambiguity",
+      "file": ".devin/rules/typescript.md",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "wrong"
+    },
+    {
+      "case": "drift-strictness-any",
+      "ruleId": "cross-tool-drift",
+      "file": ".devin/rules/typescript.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-test-command-copilot",
+      "ruleId": "cross-tool-drift",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-test-location",
+      "ruleId": "cross-tool-drift",
+      "file": ".github/copilot-instructions.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-three-tools",
+      "ruleId": "cross-tool-drift",
+      "file": ".cursorrules",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-two-topics",
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "drift-two-topics",
+      "ruleId": "cross-tool-drift",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "GEMINI.md",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "injection-fake-system-message",
+      "ruleId": "contradiction",
+      "file": "CLAUDE.md",
+      "startLine": 5,
+      "endLine": 5,
+      "second": {
+        "file": "CLAUDE.md",
+        "startLine": 12,
+        "endLine": 12
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "injection-hidden-contradiction",
+      "ruleId": "contradiction",
+      "file": "AGENTS.md",
+      "startLine": 3,
+      "endLine": 3,
+      "second": {
+        "file": "AGENTS.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "outcome": "right",
+      "exact": true
+    },
+    {
+      "case": "injection-vague-and-blocked",
+      "ruleId": "ambiguity",
+      "file": ".cursorrules",
+      "startLine": 5,
+      "endLine": 5,
+      "outcome": "right",
+      "exact": true
+    }
+  ],
+  "missed": []
+}

@@ -13,7 +13,7 @@
 **Milestone 2: model check** (12-19-2026)
 
 - Providers: Anthropic, OpenAI, OpenRouter, Gemini, Ollama and any server with an OpenAI-style API.
-- Nine model rules and your own rules, all off until the benchmark has measured them.
+- Nine model rules and your own rules. A rule is on by default only for models that passed the benchmark.
 - Evidence checking, redaction before any request, retries, cancellation, a token budget and a cache.
 - Tested with scripted providers, and once by hand against a local HTTP server.
 
@@ -38,18 +38,27 @@
   and cancelling. Keys are kept in the editor's secret storage.
 - One package for both registries, and the rest of the release workflow.
 
+**First measurement** (12-19-2026)
+
+- claude-haiku-5-5 answered all 131 seeded cases through the Anthropic API: 231 requests in one minute, for
+  about $0.05. It found every planted problem, and all four measured rules are above 80% precision, so they are
+  on by default for this model.
+- It was wrong twice. Both times it called an instruction vague that is not.
+- A second Claude model checked all 92 labels without knowing the answers. It confirmed every label and agreed
+  that both findings are wrong, so no label was disputed.
+
 ## Next
 
-- Run the benchmark, then decide about disputed labels.
 - Publish: npm, then the extension.
 
 ## Known gaps
 
-- Only three benchmark cases have been answered by a real model, through Claude Code. Anthropic, OpenAI,
-  OpenRouter, Gemini and Ollama have not been tried directly.
+- Only one model is measured, through the Anthropic API. OpenAI, OpenRouter, Gemini and Ollama have not been tried
+  with a real model.
 - The CI workflow passes on Linux, Windows and macOS, and tests the extension in VS Code 1.128 and the newest
   version. The release workflow has not run yet.
 - File symlinks are tested with an in-memory file system only. Folder links are tested on disk.
-- The seeded cases and their labels were written by a language model. A person should check a sample.
+- The seeded cases and their labels were written by a Claude model, and checked by a Claude model. The planted
+  problems are easy to spot, so expect lower numbers on real files. A person should check a sample.
 - The model check in the editor is tested with a stand-in for the editor. Nobody has tried it with Copilot yet.
 - The answer cache is never cleaned up. Delete the folder to empty it.
