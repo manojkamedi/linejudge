@@ -1,6 +1,6 @@
 export { createFileCache, defaultCacheFolder } from "./cache-node.js";
 export { CONFIG_FILE_NAME, type Config, ConfigError, DEFAULT_CONFIG, parseConfig } from "./config.js";
-export { PathError, type SkippedPath } from "./discover.js";
+export { instructionKind, PathError, type SkippedPath } from "./discover.js";
 export { TextDocument } from "./document.js";
 export { type LintOptions, type LintResult, lint } from "./engine.js";
 export { estimateTokens } from "./file-rules.js";
@@ -24,7 +24,13 @@ export {
 } from "./providers/types.js";
 export { RULE_IDS, RULES, type RuleInfo, ruleDocsUrl } from "./rules.js";
 export { findSecrets, maskSecrets, type SecretMatch } from "./secrets.js";
-export type { AnswerCache, SemanticOptions, SemanticSummary, SendPlan } from "./semantic/evaluate.js";
+export {
+  type AnswerCache,
+  enabledSemanticRules,
+  type SemanticOptions,
+  type SemanticSummary,
+  type SendPlan,
+} from "./semantic/evaluate.js";
 export { PROMPT_VERSION } from "./semantic/prompt.js";
 export { PRECISION_BAR, SEMANTIC_RULES, type SemanticRule } from "./semantic/rules.js";
 export type { Diagnostic, DirEntry, EntryType, Host, Position, Range, RelatedLocation, Severity } from "./types.js";

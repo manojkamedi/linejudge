@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DEFAULT_CONFIG, lint } from "../src/index.js";
+import { DEFAULT_CONFIG, instructionKind, lint } from "../src/index.js";
 import { brief, lintTree, MemoryHost, ROOT, textAt } from "./memory-host.js";
 
 describe("broken-reference", () => {
@@ -259,6 +259,15 @@ describe("which files are checked", () => {
     const tree = Object.fromEntries(skipped.map((folder) => [`${folder}/CLAUDE.md`, "@gone.md"]));
     const { files } = await lintTree({ ...tree, "src/CLAUDE.md": "x" }, { ignore: ["vendor/**"] });
     expect(files.map((file) => file.path)).toEqual(["src/CLAUDE.md"]);
+  });
+
+  test("a single path gets the same answer as a scan", async () => {
+    const config = { ...DEFAULT_CONFIG, ignore: ["vendor/**", "*.local.md"], include: ["**/*.md"] };
+    const paths = ["CLAUDE.md", "a/AGENTS.md", "vendor/CLAUDE.md", "node_modules/x/CLAUDE.md", "CLAUDE.local.md"];
+    const all = [...paths, ".cursorrules", "README.md", "build/AGENTS.md"];
+    const { files } = await lintTree(Object.fromEntries(all.map((path) => [path, "x"])), config);
+    expect(all.filter((path) => instructionKind(path, config))).toEqual(files.map((file) => file.path));
+    expect(files.map((file) => file.path)).toEqual(["CLAUDE.md", "a/AGENTS.md"]);
   });
 
   test("uses include and customGlobs", async () => {

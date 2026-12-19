@@ -30,6 +30,27 @@ export class PathError extends Error {
   override name = "PathError";
 }
 
+function kindFinder(config: Config): (path: string) => FileKind | undefined {
+  const custom = config.customGlobs.map((entry) => ({
+    matches: globMatcher([entry.glob]),
+    kind: kindById(entry.kind) ?? PLAIN_KIND,
+  }));
+  return (path) => custom.find((entry) => entry.matches(path))?.kind ?? builtInKind(path);
+}
+
+/** The kind of one workspace-relative path, or undefined when a scan would not check it. */
+export function instructionKind(path: string, config: Config): string | undefined {
+  const parts = path.split("/");
+  const ignored = globMatcher(config.ignore);
+  const isSkipped = parts.some((name, index) => {
+    const isFolder = index < parts.length - 1;
+    const prefix = parts.slice(0, index + 1).join("/");
+    return (isFolder && SKIPPED_FOLDERS.has(name)) || ignored(prefix) || (isFolder && ignored(`${prefix}/`));
+  });
+  if (isSkipped || (config.include && !globMatcher(config.include)(path))) return undefined;
+  return kindFinder(config)(path)?.id;
+}
+
 /** Finds instruction files below `root`, which must already be a real path. */
 export async function discover(
   host: Host,
@@ -40,11 +61,7 @@ export async function discover(
 ): Promise<Discovery> {
   const ignored = globMatcher(config.ignore);
   const included = config.include ? globMatcher(config.include) : () => true;
-  const custom = config.customGlobs.map((entry) => ({
-    matches: globMatcher([entry.glob]),
-    kind: kindById(entry.kind) ?? PLAIN_KIND,
-  }));
-  const kindOf = (path: string) => custom.find((entry) => entry.matches(path))?.kind ?? builtInKind(path);
+  const kindOf = kindFinder(config);
 
   const files = new Map<string, FoundFile>();
   const outside = new Map<string, FoundFile>();
