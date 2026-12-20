@@ -57,7 +57,7 @@ Details: <https://docs.npmjs.com/trusted-publishers>
 
 The README says that linejudge is not on npm yet. Change these places, and compare the commands with what npm offers:
 
-- **Status** below the first example: delete the paragraph.
+- **Status** above the Quickstart: delete the paragraph.
 - **Quickstart**: "Check your project" becomes `npx linejudge`. Steps 1 and 2 no longer need `npm ci`,
   `npm run build` or the path to `cli.js`.
 - **On the command line**: delete "Until the package is on npm, ...".
