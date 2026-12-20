@@ -1,31 +1,35 @@
 # linejudge
 
-Finds mistakes in the files that instruct AI coding agents, such as CLAUDE.md, AGENTS.md, Cursor rules and Copilot
-instructions, and shows each one at its exact line.
+**Finds broken links, ignored settings and contradictions in your CLAUDE.md, AGENTS.md and Cursor rules, each at its
+exact line.**
 
 - **Offline checks** find broken links and imports, settings that the agent cannot read, leaked credentials and more.
-  They are free and send nothing anywhere.
+  They need no account, never change a file and send nothing anywhere.
 - **Model checks** are optional. They ask a language model about problems that fixed rules cannot see, such as two
   instructions that contradict each other. Such checks are easy to write and hard to trust. So each one is on by
   default only after it has passed a [public benchmark](#benchmark), and the results are published, good or bad.
 
 **Status:** early version. It is not on npm or in the VS Code Marketplace yet, so you build it from the source.
 
-## Try it
+## Quickstart
 
 You need Node 22.14 or later.
+
+**1. Build it.** If Windows PowerShell blocks `npm`, write `npm.cmd`.
 
 ```sh
 git clone https://github.com/manojkamedi/linejudge.git
 cd linejudge
 npm ci
 npm run build
+```
+
+**2. See what it finds.** This example [has mistakes on purpose](examples/README.md):
+
+```sh
 cd examples/flawed
 node ../../packages/cli/dist/cli.js
 ```
-
-If Windows PowerShell blocks `npm`, write `npm.cmd`. The last folder [has mistakes on purpose](examples/README.md),
-and this is the output:
 
 ```text
 .cursor/rules/api.mdc
@@ -46,7 +50,25 @@ docs/setup.md
 3 files checked: 3 errors, 3 warnings, 1 info.
 ```
 
-To check your own project, run `node <path to linejudge>/packages/cli/dist/cli.js` in its folder.
+**3. Check your own project.** Run `node <path to linejudge>/packages/cli/dist/cli.js` in its folder. It exits with 1
+when it finds an error, so it also works as a build step.
+
+**4. Optional: ask a model about the meaning.** In the same example, `CLAUDE.md` demands npm and an imported file uses
+yarn. No fixed rule sees that. With your own key in `ANTHROPIC_API_KEY`, add
+`--semantic --provider anthropic --model claude-haiku-5-5`. This sends your instruction files to the service you name.
+[What is sent where](#what-is-sent-where) has the details.
+
+## Why this one?
+
+- **You want the most rules:** use [agnix](https://github.com/agent-sh/agnix). It has hundreds, and it covers hooks, MCP
+  and settings files, which linejudge does not check.
+- **You want to know whether instructions contradict each other, and how far to trust the answer:** use linejudge. Its
+  model checks have to quote your file, and their hits, misses and false alarms are [published](#benchmark). The
+  benchmark is synthetic, so expect lower numbers on real files.
+- **You already ask an agent to review the file:** that works once. linejudge gives the same report format every time,
+  exact lines, an exit code and SARIF for code scanning.
+
+The [related projects](#related-projects) are worth a look too.
 
 ## In VS Code
 
@@ -98,7 +120,7 @@ Copilot instructions, prompts and agents. The reference has [the full list](docs
 
 | Rule | Finds | Level |
 | --- | --- | --- |
-| [`broken-reference`](docs/rules/broken-reference.md) | A link or import to a file that does not exist | error |
+| [`broken-reference`](docs/rules/broken-reference.md) | A link or import to a file that does not exist. One that Git ignores is only info. | error |
 | [`invalid-frontmatter`](docs/rules/invalid-frontmatter.md) | Settings at the top of a file that the tool cannot use | error |
 | [`secret-detected`](docs/rules/secret-detected.md) | What looks like a live credential. The value is never printed. | error |
 | [`import-cycle`](docs/rules/import-cycle.md) | Files that import each other in a loop | warning |

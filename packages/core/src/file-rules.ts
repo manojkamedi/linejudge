@@ -1,5 +1,5 @@
 import { checkFrontmatter } from "./frontmatter.js";
-import type { Finding } from "./import-rules.js";
+import { createdLater, type Finding } from "./import-rules.js";
 import type { FileKind, SizeLimits } from "./kinds.js";
 import { linkedPath } from "./references.js";
 import { findSecrets } from "./secrets.js";
@@ -26,11 +26,14 @@ export async function checkLinks(workspace: Workspace, source: SourceFile): Prom
       fromRoot.status === "file" || fromRoot.status === "folder"
         ? " It exists at the workspace root, but links are resolved from the folder of this file."
         : "";
+    const ignored = await workspace.ignoredBy(source.path, path);
+    const missing = `The linked file "${path}" does not exist`;
     findings.push({
       ruleId: "broken-reference",
       file: source.path,
       range,
-      message: `The linked file "${path}" does not exist.${hint}`,
+      message: ignored ? createdLater(missing, ignored) : `${missing}.${hint}`,
+      isRemark: ignored !== null,
     });
   }
   return findings;

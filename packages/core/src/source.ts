@@ -1,5 +1,6 @@
 import { TextDocument } from "./document.js";
 import { type FrontmatterBlock, findFrontmatter } from "./frontmatter.js";
+import { GitIgnore, type IgnoringRule } from "./gitignore.js";
 import { type MarkdownInfo, parseMarkdown } from "./markdown.js";
 import { dirname, isAbsolute, join, normalize, relativeInside } from "./paths.js";
 import type { Host } from "./types.js";
@@ -23,11 +24,16 @@ const MAX_FILE_BYTES = 4 * 1024 * 1024;
 /** Reads workspace files once each and resolves references between them. */
 export class Workspace {
   private readonly sources = new Map<string, Promise<SourceFile>>();
+  /** The real path of each folder above a missing target. Null when nothing is there. */
+  private readonly folders = new Map<string, Promise<string | null>>();
+  private readonly gitIgnore: GitIgnore;
 
   constructor(
     readonly host: Host,
     readonly root: string,
-  ) {}
+  ) {
+    this.gitIgnore = new GitIgnore(host, root);
+  }
 
   read(path: string): Promise<SourceFile> {
     let source = this.sources.get(path);
@@ -65,7 +71,53 @@ export class Workspace {
     const { realPath } = await this.read(from);
     if (realPath === from) return written;
     const other = await this.resolveFrom(realPath, reference);
-    return other.status === "file" || other.status === "folder" ? other : written;
+    // Outside, nothing can be said about the target, so it is not called broken.
+    return other.status === "missing" ? written : other;
+  }
+
+  /**
+   * The line of a .gitignore file that covers a missing target. Such a file is usually made or downloaded later.
+   * Like the target itself, it counts from the link to a file and from the file itself.
+   */
+  async ignoredBy(from: string, reference: string): Promise<IgnoringRule | null> {
+    const { realPath } = await this.read(from);
+    for (const start of new Set([from, realPath])) {
+      const resolution = await this.resolveFrom(start, reference);
+      if (resolution.status !== "missing") continue;
+      const place = await this.placeOf(resolution.path);
+      const rule = place && (await this.gitIgnore.find(place.path, place.folder, /[\\/]$/.test(reference)));
+      if (rule) return rule;
+    }
+    return null;
+  }
+
+  /**
+   * Where a missing path would be once the symlinks above it are followed, and the folder of it that exists.
+   * Null when that is outside the workspace.
+   */
+  private async placeOf(path: string): Promise<{ path: string; folder: string } | null> {
+    const names = path.split("/");
+    let folder = "";
+    let used = 0;
+    // From the top, so that a long path to nowhere ends at its first name.
+    while (used < names.length - 1) {
+      const real = await this.realFolder(names.slice(0, used + 1).join("/"));
+      if (real === null) break;
+      const inside = relativeInside(this.root, real, this.host.caseSensitive);
+      if (inside === null) return null;
+      folder = inside;
+      used++;
+    }
+    return { path: [folder, ...names.slice(used)].filter((name) => name !== "").join("/"), folder };
+  }
+
+  private realFolder(path: string): Promise<string | null> {
+    let real = this.folders.get(path);
+    if (!real) {
+      real = this.host.realPath(join(this.root, path));
+      this.folders.set(path, real);
+    }
+    return real;
   }
 
   private async resolveFrom(from: string, reference: string): Promise<Resolution> {
@@ -76,7 +128,8 @@ export class Workspace {
     if (path === null) return { status: "outside" };
     try {
       const real = await host.realPath(target);
-      if (real === null) return { status: "missing", path };
+      // A link to a folder outside can also be in the middle of the path.
+      if (real === null) return (await this.placeOf(path)) ? { status: "missing", path } : { status: "outside" };
       const realPath = relativeInside(root, real, host.caseSensitive);
       if (realPath === null) return { status: "outside" };
       const info = await host.stat(real);
