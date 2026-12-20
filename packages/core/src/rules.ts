@@ -16,6 +16,11 @@ const STATIC_RULES: readonly RuleInfo[] = [
     summary: "A link or import points to a file that does not exist",
     defaultSeverity: "error",
   },
+  {
+    id: "missing-script",
+    summary: "A command runs a package.json script that does not exist",
+    defaultSeverity: "warning",
+  },
   { id: "outside-workspace", summary: "A reference points outside the workspace", defaultSeverity: "info" },
   { id: "import-cycle", summary: "Files import each other in a loop", defaultSeverity: "warning" },
   { id: "import-depth", summary: "An import is nested deeper than the tool follows", defaultSeverity: "warning" },

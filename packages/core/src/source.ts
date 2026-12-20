@@ -44,6 +44,18 @@ export class Workspace {
     return source;
   }
 
+  /** A JSON object at a path below the root, null when there is no such file inside the workspace. */
+  async readJson(path: string): Promise<Record<string, unknown> | "unreadable" | null> {
+    if ((await this.resolve("", path)).status !== "file") return null;
+    try {
+      const data: unknown = JSON.parse(await this.host.readFile(join(this.root, path)));
+      if (typeof data === "object" && data !== null && !Array.isArray(data)) return data as Record<string, unknown>;
+    } catch {
+      // Not valid JSON. Other tools report that.
+    }
+    return "unreadable";
+  }
+
   private async load(path: string): Promise<SourceFile> {
     const absolute = join(this.root, path);
     // Asked again right before reading, so that no name and no link found earlier can lead out of the workspace.
