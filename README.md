@@ -232,6 +232,7 @@ The [reference](docs/REFERENCE.md#configuration) lists every setting.
 ## Limits
 
 - The offline rules check form, not meaning.
+- `missing-script` skips projects with several packages, and does not check `yarn run` or `bun run`.
 - A model can be wrong in both directions. Treat its findings as hints to look at, not as facts.
 - Only Claude has answered real requests so far. The other services and the models of the editor are tested with
   prepared answers.

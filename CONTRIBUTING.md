@@ -41,7 +41,8 @@ Offline rules are few and exact. Schema checks for hooks, MCP and settings files
 [agnix](https://github.com/agent-sh/agnix).
 
 1. Add the rule to `STATIC_RULES` in `packages/core/src/rules.ts`.
-2. Write the check in `file-rules.ts`, or in `import-rules.ts` when it follows imports.
+2. Write the check in `file-rules.ts`, or in `import-rules.ts` when it follows imports. A larger check gets a file of its
+   own, such as `script-rules.ts`.
 3. Test what it reports, and above all what it must not report.
 4. Add a page in `docs/rules` and a row in the README. Tests fail when one of them is missing.
 
