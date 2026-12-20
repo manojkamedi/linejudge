@@ -7,9 +7,9 @@ instructions, and shows each problem at its exact line in the Problems panel.
 
 ## Offline checks
 
-They run by themselves when you open or edit an instruction file. Nothing is sent anywhere. They find missing
-links and imports, imports that go in circles or too deep, files that are too large or empty, frontmatter the
-tool cannot use, repeated headings and leaked credentials.
+They run by themselves when you open or edit an instruction file. Nothing is sent anywhere. They find links and
+imports that lead nowhere, `npm run` and `pnpm run` commands whose script does not exist, imports that go in circles or
+too deep, files that are too large or empty, frontmatter the tool cannot use, repeated headings and leaked credentials.
 
 ## Checks with a language model
 

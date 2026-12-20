@@ -178,7 +178,7 @@ Four fresh reviewers looked at the code, the extension, the security and the doc
   reviewer confirms each release, so a stolen or mistaken tag alone publishes nothing. The other registries wait for the
   npm job, so the approval covers them too.
 
-## After milestone 5
+## The rule `missing-script`
 
 - **More depth, not more rules.** Other tools have hundreds of rules about the form of a file. `missing-script` is
   the first that compares an instruction with the project itself, as `broken-reference` does for links.
