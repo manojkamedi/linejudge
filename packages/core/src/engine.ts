@@ -5,6 +5,7 @@ import { checkImports, type Finding } from "./import-rules.js";
 import { type FileKind, importSyntax, mayBeSent } from "./kinds.js";
 import { toPosix } from "./paths.js";
 import { defaultSeverity } from "./rules.js";
+import { checkScripts } from "./script-rules.js";
 import { maskSecrets } from "./secrets.js";
 import { enabledSemanticRules, evaluate, type SemanticOptions, type SemanticSummary } from "./semantic/evaluate.js";
 import { type SourceFile, Workspace } from "./source.js";
@@ -139,6 +140,7 @@ async function checkFile(workspace: Workspace, source: SourceFile, kind: FileKin
     ...checkHeadings(source),
     ...checkSecrets(source),
     ...(await checkLinks(workspace, source)),
+    ...(await checkScripts(workspace, source, kind)),
   ];
 }
 

@@ -177,3 +177,10 @@ Four fresh reviewers looked at the code, the extension, the security and the doc
 - **The npm job runs in a GitHub environment called `npm`.** This replaces "pushing the tag is the approval": a required
   reviewer confirms each release, so a stolen or mistaken tag alone publishes nothing. The other registries wait for the
   npm job, so the approval covers them too.
+
+## After milestone 5
+
+- **More depth, not more rules.** Other tools have hundreds of rules about the form of a file. `missing-script` is
+  the first that compares an instruction with the project itself, as `broken-reference` does for links.
+- **`missing-script` stays silent when in doubt.** Projects with several packages are left out, because the text
+  around a command often says where to run it, and a fixed rule cannot read that.

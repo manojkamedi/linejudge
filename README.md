@@ -3,8 +3,9 @@
 **Finds broken links, ignored settings and contradictions in your CLAUDE.md, AGENTS.md and Cursor rules, each at its
 exact line.**
 
-- **Offline checks** find broken links and imports, settings that the agent cannot read, leaked credentials and more.
-  They need no account, never change a file and send nothing anywhere.
+- **Offline checks** compare the files with your project: links and imports that lead nowhere, commands whose script
+  does not exist, settings that the agent cannot read, leaked credentials and more. They need no account, never change
+  a file and send nothing anywhere.
 - **Model checks** are optional. They ask a language model about problems that fixed rules cannot see, such as two
   instructions that contradict each other. Such checks are easy to write and hard to trust. So each one is on by
   default only after it has passed a [public benchmark](#benchmark), and the results are published, good or bad.
@@ -123,6 +124,7 @@ Copilot instructions, prompts and agents. The reference has [the full list](docs
 | [`broken-reference`](docs/rules/broken-reference.md) | A link or import to a file that does not exist. One that Git ignores is only info. | error |
 | [`invalid-frontmatter`](docs/rules/invalid-frontmatter.md) | Settings at the top of a file that the tool cannot use | error |
 | [`secret-detected`](docs/rules/secret-detected.md) | What looks like a live credential. The value is never printed. | error |
+| [`missing-script`](docs/rules/missing-script.md) | An `npm run` or `pnpm run` command whose script is not in `package.json` | warning |
 | [`import-cycle`](docs/rules/import-cycle.md) | Files that import each other in a loop | warning |
 | [`import-depth`](docs/rules/import-depth.md) | An import nested deeper than the tool follows | warning |
 | [`oversized`](docs/rules/oversized.md) | A file above the size its tool recommends | warning |

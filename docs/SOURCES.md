@@ -6,7 +6,7 @@ File conventions change often. When one changes, update this page and
 
 ## Instruction files
 
-All checked on 12-19-2026.
+All checked on 12-19-2026, npm on 12-20-2026.
 
 | Fact                                                                                                                                                                                                                                                            | Source                                                                                                |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -29,6 +29,7 @@ All checked on 12-19-2026.
 | VS Code: in frontmatter, a second ": " in a line belongs to the value.                                                                                                                                                                                          | <https://github.com/microsoft/vscode/blob/main/src/vs/base/common/yaml.ts>                            |
 | Devin Desktop: when both `global_rules.md` files exist, only `.devin/global_rules.md` loads.                                                                                                                                                                    | <https://docs.devin.ai/desktop/cascade/memories>                                                      |
 | Gemini CLI: `@file` imports, skipped in code, with a default maximum depth of five.                                                                                                                                                                             | <https://github.com/google-gemini/gemini-cli/blob/main/docs/reference/memport.md>                     |
+| npm: `npm run <command>` runs an entry of the `scripts` object in package.json. `env` is built in, and `--if-present` accepts a missing script.                                                                                                                 | <https://docs.npmjs.com/cli/v11/commands/npm-run>                                                     |
 
 ## Model providers
 
