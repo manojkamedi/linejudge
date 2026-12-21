@@ -115,12 +115,7 @@
 
 ## Next
 
-Working files of the maintainer are in the branch `private-notes`: the notes for the next session, the 25 findings on
-real files that a person still has to mark, and the stored answers of the models. Its README says how to restore them.
-**Delete that branch before the repository becomes public again**, and keep the files somewhere else.
-
-Then:
-
+- A person still has to mark 25 findings on real files. The files for that are not in this repository.
 - Make the repository public. The GitHub Marketplace, the help links and the picture of the extension need that.
 - Publish: npm, the extension, then the action in the GitHub Marketplace.
 
