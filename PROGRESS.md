@@ -107,6 +107,12 @@
   instruction files of five repositories without a false alarm. None of them had a real mistake of this kind, so
   how often it helps is not known yet.
 
+**Private keys without their last line** (12-21-2026)
+
+- A test with random keys failed by chance. It led to two gaps, both only when the END line is missing: about 1 in 170
+  RSA keys was not found, and in code that joins lines with `+` only the first row was replaced. Both are closed, each
+  with a test that failed first. 12,312 other files give the same findings as before.
+
 ## Next
 
 Working files of the maintainer are in the branch `private-notes`: the notes for the next session, the 25 findings on
