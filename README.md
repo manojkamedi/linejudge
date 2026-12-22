@@ -21,10 +21,11 @@ git clone https://github.com/manojkamedi/linejudge.git
 cd linejudge/examples/flawed
 ```
 
-**2. See what it finds.** If Windows PowerShell blocks `npx`, write `npx.cmd`.
+**2. See what it finds.** If Windows PowerShell blocks `npx`, write `npx.cmd`. Keep the `@latest` here: this repository
+holds the source of linejudge, and without `@latest` npx would pick that unbuilt source and fail.
 
 ```sh
-npx linejudge
+npx linejudge@latest
 ```
 
 ```text
