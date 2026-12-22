@@ -262,6 +262,7 @@ describe("a real private key is found and replaced in every layout", () => {
     ["with blank lines", (key) => key.replaceAll("\n", "\n\n")],
     ["without the last line", (key) => key.split("\n").slice(0, -1).join("\n")],
     ["quoted without the last line", (key) => each("# ")(key.split("\n").slice(0, -1).join("\n"))],
+    ["joined with + without the last line", (key) => each('"', '\\n" +')(key.split("\n").slice(0, -1).join("\n"))],
     ["in JSON three times over", (key) => key.replaceAll("\n", "\\\\\\\\n")],
     ["in HTML", each('<span class="line">', "</span><br>")],
     ["with words on every line", each('key += "', '"; // dev')],
@@ -283,6 +284,17 @@ describe("a real private key is found and replaced in every layout", () => {
 describe("only the private key is replaced", () => {
   const row = `${random}${random}`;
   const open = `${keyBlock("BEGIN")}\n${row}`;
+
+  test.each([
+    ["RSA", "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCCCCCCCaaaaaaa"],
+    ["Ed25519", "MC4CAQAwBQYDK2VwBCIEICCCCCCCCCCCCCCCCCCCCCCCaaaaaaaaaaaaaaaaaaaa"],
+    ["EC", "MIHuAgEAMBAGByqGSM49AgEGBSuBBAAjBIHWMIHTAgEBBEICCCCCCCCCaaaaaaaa"],
+    ["encrypted", "MIGbMFcGCSqGSIb3DQEFDTBKMCkGCSqGSIb3DQEFDDAcBAjjjjjjjjjjjjjjjjjj"],
+  ])("a key whose first row hardly looks random is found by the fixed start of its format: %s", (_, first) => {
+    expect(maskSecrets(`${keyBlock("BEGIN")}\n${first}\n${row}\n\nUse npm.`)).toBe("[private key removed]\n\nUse npm.");
+    expect(maskSecrets(`${keyBlock("BEGIN")}\n${first}\n${keyBlock("END")}`)).toBe("[private key removed]");
+    expect(maskSecrets(`${keyBlock("BEGIN")}\\n${first}\\n${keyBlock("END")}`)).toBe("[private key removed]");
+  });
 
   test.each([
     ["a short last line", `${open}\nAbcDef==`, "AbcDef=="],

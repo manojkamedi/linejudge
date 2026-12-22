@@ -8,9 +8,17 @@ const LINE_BREAK = /\r\n?|\n|\\{1,8}[rn]|<br {0,3}\/?>|&#(?:1[03]|x0?[ad]);|%0[a
 const ROW = /[A-Za-z0-9+/=]{16,}/g;
 const HEADER = /^\W*(?:Proc-Type|DEK-Info|Version|Comment|Hash|Charset|MessageID):/i;
 const WORD = /[A-Za-z]{3}/;
-/** The last line of a key can be shorter than a row. In front of it may be "//", a line number or the "b" of Python. */
+/**
+ * The last line of a key can be shorter than a row. In front of it may be "//", a line number or the "b" of Python. It
+ * has a letter or a digit: the "+" that joins two lines and an empty comment "//" are no row.
+ */
 const SHORT_ROW =
-  /^[^A-Za-z0-9]*(?:(?:\d{1,6}|b)[^A-Za-z0-9]+)?([A-Za-z0-9+/]{1,15}={0,2})(?:["'`\\<].*|[^A-Za-z0-9+/=]*)$/;
+  /^[^A-Za-z0-9]*(?:(?:\d{1,6}|b)[^A-Za-z0-9]+)?((?=[+/]{0,14}[A-Za-z0-9])[A-Za-z0-9+/]{1,15}={0,2})(?:["'`\\<].*|[^A-Za-z0-9+/=]*)$/;
+/**
+ * How keys start whose first row can look ordinary: RSA, EC, encrypted ones, and Ed25519 or X25519. An "n" in front is
+ * left over from a "\n" that is written out.
+ */
+const FIXED_START = /^n?(?:MII|MI[GH].(?:AgE|M..G)|MC4CAQAwBQYDK2V)/;
 
 const SMALLEST_KEY = 40;
 /** A closed key may hold this much other text, or as much as the key itself. */
@@ -87,9 +95,10 @@ function keyRows(text: string, leastChanges = 0.3): Row[] {
 /**
  * In random data many neighbours are of another kind: upper case, lower case or digit. Words keep to one kind. Among
  * 18,000 rows of generated keys none had less than 0.3 changes for each character, and 97% of 5,900 paths and words had.
+ * The first row is the exception. Most of it is fixed, with long runs of capitals, so about 1 in 170 RSA keys fell below that.
  */
 function isOrdinary(row: string, leastChanges: number): boolean {
-  if (leastChanges === 0) return false;
+  if (leastChanges === 0 || FIXED_START.test(row)) return false;
   if (/^[0-9a-f]+$/.test(row)) return true;
   if (!/[a-z]{4}/.test(row)) return false;
   const kinds = row

@@ -178,6 +178,10 @@ Four fresh reviewers looked at the code, the extension, the security and the doc
   reviewer confirms each release, so a stolen or mistaken tag alone publishes nothing. The other registries wait for the
   npm job, so the approval covers them too.
 
+- **The fixed start of a private key counts, however ordinary it looks.** Most of the first row is the same in every key
+  of its kind. Without the END line that row decides whether a key is found at all, and about 1 in 170 RSA keys failed
+  there. A test with random keys shows that only now and then, so tests with fixed rows stand beside it.
+
 ## The rule `missing-script`
 
 - **More depth, not more rules.** Other tools have hundreds of rules about the form of a file. `missing-script` is
