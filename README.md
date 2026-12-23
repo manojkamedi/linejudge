@@ -72,18 +72,20 @@ The [related projects](#related-projects) are worth a look too.
 
 ![The extension in VS Code: mistakes in CLAUDE.md are underlined, a message explains one of them, and the Problems panel lists all five.](docs/images/vscode.png)
 
-The extension shows the same findings while you type. Quick fixes apply a suggested text or turn a rule off. To build
-and install it, run this in the `linejudge` folder:
+The extension shows the same findings while you type. Quick fixes apply a suggested text or turn a rule off. Install
+[Linejudge](https://marketplace.visualstudio.com/items?itemName=manojkamedi.linejudge) from the Extensions view, or run:
 
 ```sh
-npm ci
-npm run vsix
-code --install-extension packages/vscode/linejudge.vsix
+code --install-extension manojkamedi.linejudge
 ```
 
 It needs VS Code 1.128 or later. Cursor and Devin Desktop are based on VS Code and should run it too, but nobody has
-tried that yet. For model checks it uses the language models of your editor or a service with your own API key. It
-asks before it sends anything to a service for the first time, and always before it sends all files. See
+tried that yet. They take their extensions from Open VSX, and Linejudge is not there yet. Until it is, download
+`linejudge.vsix` from the [latest release](https://github.com/manojkamedi/linejudge/releases/latest) and run
+**Extensions: Install from VSIX** from the Command Palette.
+
+For model checks it uses the language models of your editor or a service with your own API key. It asks before it
+sends anything to a service for the first time, and always before it sends all files. See
 [its README](packages/vscode/README.md).
 
 ## On the command line
