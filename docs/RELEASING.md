@@ -6,7 +6,8 @@ registry trusts the workflow file itself.
 
 ## Once, before the first automatic release
 
-Only the owner of the npm account can do these steps.
+Only the owner of the npm account can do these steps. Steps 1 to 3 are done: version 0.1.0 was published by hand.
+Steps 4 and 5 come with the next release.
 
 1. **Create an npm account** with two-factor sign-in: <https://www.npmjs.com/signup>. npm shows the email address of
    the account to everyone who looks at the package, so use one that may be public.
@@ -19,6 +20,9 @@ Only the owner of the npm account can do these steps.
    npm publish --workspace linejudge-core
    npm publish --workspace linejudge
    ```
+
+   Turn on two-factor sign-in before `npm login`. npm does not let a sign-in from before that publish. If yours is
+   older, run `npm login` again.
 
    In Windows PowerShell, write `npm.cmd` and `npx.cmd` if `npm` and `npx` are blocked. That holds for this whole page.
    Do step 3 next. Then tag the same commit as in [every release](#every-release), step 3. The workflow skips npm, because
@@ -34,7 +38,9 @@ Only the owner of the npm account can do these steps.
    - Tick **Required reviewers** and add yourself.
    - Leave **Prevent self-review** off. You push the tag yourself, so otherwise nobody could approve.
    - Choose **Save protection rules**.
-   - Under **Deployment branches and tags**, choose **Selected branches and tags** and add a rule for the tag `v*`.
+   - Under **Deployment branches and tags**, choose **Selected branches and tags**, then **Add deployment branch or tag
+     rule**. Set **Ref type** to **Tag**, enter `v*` and choose **Add rule**. A branch rule with the same pattern does
+     not let a tag through.
 4. **Trust the release workflow.** Do this only when the next release is ready. The setting expires when no
    release succeeds within two days, and then you have to delete it and create it again. Open the settings of each package, for example
    <https://www.npmjs.com/package/linejudge/access>, and add a trusted publisher for GitHub Actions:
@@ -52,17 +58,6 @@ Only the owner of the npm account can do these steps.
 5. **After the first automatic release worked**, open the same page and forbid publishing with tokens.
 
 Details: <https://docs.npmjs.com/trusted-publishers>
-
-## On the day of the first release: the README
-
-The README says that linejudge is not on npm yet. Change these places, and compare the commands with what npm offers:
-
-- **Status** above the Quickstart: delete the paragraph.
-- **Quickstart**: "Check your project" becomes `npx linejudge`. Steps 1 and 2 no longer need `npm ci`,
-  `npm run build` or the path to `cli.js`.
-- **On the command line**: delete "Until the package is on npm, ...".
-- **In GitHub Actions**: delete "This works once version 0.1.0 is released."
-- **In VS Code**: only when the extension is in the Marketplace.
 
 ## Once, for the extension
 
@@ -124,6 +119,11 @@ with the value `true`:
 
 Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choose **New extension** and upload it.
 
+**When the extension is in the Marketplace: the README**
+
+The section **In VS Code** of the README still builds the extension from the source. Change it to the Marketplace
+then. The rest of the README follows npm since version 0.1.0.
+
 ## Every release
 
 1. Set the version in every place, then commit:
@@ -147,6 +147,14 @@ Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choo
    git push origin v0.2.0
    ```
 
+   A coding agent in a cloud session can push branches, but no tags: the push is refused with HTTP 403. From a phone,
+   open a Codespace with <https://codespaces.new/manojkamedi/linejudge> and run this line there, with the commit from
+   step 2. In a Codespace from before that commit, run `git fetch` first.
+
+   ```sh
+   git tag v0.2.0 <commit> && git push origin v0.2.0
+   ```
+
 4. Open the run on the Actions page. When the npm job waits, choose **Review deployments**, tick `npm` and choose
    **Approve and deploy**. Then check `npx linejudge@0.2.0 --version` in a folder outside the repository. Inside it,
    npx uses the source package of the same name and never asks npm, so the result says nothing about the release.
@@ -155,6 +163,10 @@ Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choo
 
 - **The tag does not match.** The workflow stops before it publishes anything. Delete the tag, fix the
   version and tag again.
+- **The npm job fails at once.** It says
+  `Tag "v0.2.0" is not allowed to deploy to npm due to environment protection rules`, because the environment `npm`
+  has no rule of the type **Tag** for `v*`. Add one as in
+  [step 3 of the first section](#once-before-the-first-automatic-release), then run the failed jobs again.
 - **Only some of it was published.** Run the failed jobs again. Each one skips what is already there.
 - **A bad version is out.** Publish a fixed version. Then run `npm deprecate linejudge@0.2.0 "Use 0.2.1"`.
   A version number can never be used twice.
