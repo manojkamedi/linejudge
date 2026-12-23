@@ -148,7 +148,8 @@ Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choo
    ```
 
 4. Open the run on the Actions page. When the npm job waits, choose **Review deployments**, tick `npm` and choose
-   **Approve and deploy**. Then check `npx linejudge@0.2.0 --version`.
+   **Approve and deploy**. Then check `npx linejudge@0.2.0 --version` in a folder outside the repository. Inside it,
+   npx uses the source package of the same name and never asks npm, so the result says nothing about the release.
 
 ## When something goes wrong
 

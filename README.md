@@ -10,26 +10,22 @@ exact line.**
   instructions that contradict each other. Such checks are easy to write and hard to trust. So each one is on by
   default only after it has passed a [public benchmark](#benchmark), and the results are published, good or bad.
 
-**Status:** early version. It is not on npm or in the VS Code Marketplace yet, so you build it from the source.
-
 ## Quickstart
 
 You need Node 22.14 or later.
 
-**1. Build it.** If Windows PowerShell blocks `npm`, write `npm.cmd`.
+**1. Get the example.** It [has mistakes on purpose](examples/README.md):
 
 ```sh
 git clone https://github.com/manojkamedi/linejudge.git
-cd linejudge
-npm ci
-npm run build
+cd linejudge/examples/flawed
 ```
 
-**2. See what it finds.** This example [has mistakes on purpose](examples/README.md):
+**2. See what it finds.** If Windows PowerShell blocks `npx`, write `npx.cmd`. Keep the `@latest` here: this repository
+holds the source of linejudge, and without `@latest` npx would pick that unbuilt source and fail.
 
 ```sh
-cd examples/flawed
-node ../../packages/cli/dist/cli.js
+npx linejudge@latest
 ```
 
 ```text
@@ -51,8 +47,9 @@ docs/setup.md
 3 files checked: 3 errors, 3 warnings, 1 info.
 ```
 
-**3. Check your own project.** Run `node <path to linejudge>/packages/cli/dist/cli.js` in its folder. It exits with 1
-when it finds an error, so it also works as a build step.
+**3. Check your own project.** Run `npx linejudge` in its folder. It exits with 1 when it finds an error, so it also
+works as a build step. In a repository that you do not trust, run `npm install --global linejudge` in another folder
+first, and then `linejudge`. [Security](SECURITY.md#checking-a-repository-that-you-do-not-trust) explains why.
 
 **4. Optional: ask a model about the meaning.** In the same example, `CLAUDE.md` demands npm and an imported file uses
 yarn. No fixed rule sees that. With your own key in `ANTHROPIC_API_KEY`, add
@@ -95,14 +92,12 @@ linejudge [paths] [--format pretty|json|sarif] [--fail-on error|warning|info]
           [--semantic] [--provider <name>] [--model <name>] [--no-cache]
 ```
 
-Until the package is on npm, write `node <path to linejudge>/packages/cli/dist/cli.js` in place of `linejudge`.
-
 linejudge never changes a file. It exits with 1 when a problem reaches the `--fail-on` level, so it can stop a build.
 The [reference](docs/REFERENCE.md#command-line) explains every option, the outputs and the exit codes.
 
 ## In GitHub Actions
 
-This works once version 0.1.0 is released. Two steps are enough. The run fails when linejudge finds an error:
+Two steps are enough. The run fails when linejudge finds an error:
 
 ```yaml
 - uses: actions/checkout@v7
