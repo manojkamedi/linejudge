@@ -98,7 +98,7 @@
 - A missing file that a `.gitignore` covers is information now, and what lies behind a symlink to the outside is never
   called broken. [Decisions](docs/DECISIONS.md#before-the-first-npm-release) has the reasons.
 - On fresh copies of vercel/ai, tldraw/tldraw and withastro/astro, the one `broken-reference` error left is a real one.
-- The npm job of the release workflow waits for an approval. The environment for it still has to be created, see
+- The npm job of the release workflow waits for an approval in the environment `npm`, see
   [Releasing](docs/RELEASING.md).
 
 **Commands that do not exist** (12-20-2026)
@@ -113,20 +113,32 @@
   RSA keys was not found, and in code that joins lines with `+` only the first row was replaced. Both are closed, each
   with a test that failed first. 12,312 other files give the same findings as before.
 
+**Version 0.1.0** (12-23-2026)
+
+- The repository is public. `linejudge-core` and `linejudge` 0.1.0 are on npm. They were published by hand, and both
+  are byte-identical to a build from the tagged commit.
+- The release workflow ran for the tag `v0.1.0`. It left npm alone, because the version was already there, and created
+  the GitHub release with the extension.
+- In a fresh clone, `npx linejudge@latest` in `examples/flawed` prints what the README shows, and the action's script
+  installs the published package and writes its report.
+
 ## Next
 
 - A person still has to mark 25 findings on real files. The files for that are not in this repository.
-- Make the repository public. The GitHub Marketplace, the help links and the picture of the extension need that.
-- Publish: npm, the extension, then the action in the GitHub Marketplace.
+- Publish the extension in the VS Code Marketplace and in Open VSX, then the action in the GitHub Marketplace.
+  [Releasing](docs/RELEASING.md) has the steps.
+- Before version 0.2.0, let npm trust the release workflow, so that it publishes the packages itself.
 
 ## Known gaps
 
 - Only two models are measured, both through the Anthropic API. OpenAI, OpenRouter, Gemini and Ollama have not been tried
   with a real model.
 - The CI workflow passes on Linux, Windows and macOS, and tests the extension in VS Code 1.128 and the newest
-  version. The release workflow has not run yet.
+  version. The release workflow has created one GitHub release. It has not published to npm, the VS Code Marketplace
+  or Open VSX yet.
 - File symlinks are tested with an in-memory file system only. Folder links are tested on disk. The action was tested
-  with stand-in registries, and not yet as a published version.
+  with stand-in registries, and its script once with the published version. It has not been tried in a workflow of
+  another repository yet.
 - In a folder without instruction files, the extension does not start by itself for a new `.cursorrules` or
   `.windsurfrules`. It starts for every other kind.
 - Ollama may cut a long prompt without saying so when its context is small. Nobody has tried that yet.
