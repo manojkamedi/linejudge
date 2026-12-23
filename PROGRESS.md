@@ -121,13 +121,16 @@
   the GitHub release with the extension.
 - In a fresh clone, `npx linejudge@latest` in `examples/flawed` prints what the README shows, and the action's script
   installs the published package and writes its report.
+- The extension is in the VS Code Marketplace as `manojkamedi.linejudge` (12-24-2026). It is the file from the GitHub
+  release, uploaded by hand.
 
 ## Next
 
 - A person still has to mark 25 findings on real files. The files for that are not in this repository.
-- Publish the extension in the VS Code Marketplace and in Open VSX, then the action in the GitHub Marketplace.
-  [Releasing](docs/RELEASING.md) has the steps.
-- Before version 0.2.0, let npm trust the release workflow, so that it publishes the packages itself.
+- Publish the extension on Open VSX, then the action in the GitHub Marketplace. [Releasing](docs/RELEASING.md) has
+  the steps.
+- Before version 0.2.0, let npm and the VS Code Marketplace trust the release workflow, so that it publishes the
+  packages and the extension itself.
 
 ## Known gaps
 
