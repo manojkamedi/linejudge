@@ -76,6 +76,7 @@ The extension shows the same findings while you type. Quick fixes apply a sugges
 and install it, run this in the `linejudge` folder:
 
 ```sh
+npm ci
 npm run vsix
 code --install-extension packages/vscode/linejudge.vsix
 ```
