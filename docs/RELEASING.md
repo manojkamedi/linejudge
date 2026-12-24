@@ -129,7 +129,9 @@ the GitHub release instead. Change that then.
 
 ## Every release
 
-1. Set the version in every place, then commit:
+1. Write what is new at the top of `packages/vscode/CHANGELOG.md`, under a heading with the new version, such as
+   `## 0.2.0`. The Marketplace shows that file. Then set the version in every place and commit. `npm test` fails when
+   the newest entry of the changelog is empty or belongs to another version.
 
    ```sh
    node scripts/version.mjs set 0.2.0

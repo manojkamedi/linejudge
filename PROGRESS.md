@@ -124,10 +124,12 @@
 - The extension is in the VS Code Marketplace as `manojkamedi.linejudge` (12-24-2026). It is the file from the GitHub
   release, uploaded by hand.
 
-**Licenses of bundled packages** (12-24-2026)
+**After version 0.1.0** (12-24-2026)
 
 - The extension carries the licenses of the 28 packages that its bundle is built from. The build writes them, and tests
   check that they are complete and in the package. Version 0.1.0 does not have them yet: they come with the next release.
+- A release needs an entry in the changelog of the extension now. [Releasing](docs/RELEASING.md#every-release) has the
+  step, and a test checks it.
 
 ## Next
 
@@ -136,6 +138,7 @@
   the steps.
 - Before version 0.2.0, let npm and the VS Code Marketplace trust the release workflow, so that it publishes the
   packages and the extension itself.
+- The changelog entry of the next version has to name the licenses of the bundled packages.
 
 ## Known gaps
 

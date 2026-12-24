@@ -102,6 +102,13 @@ test("the version is the same everywhere", () => {
   expect(check("latest").status).toBe(2);
 });
 
+test("the changelog of the extension starts with an entry for the current version", () => {
+  const { version } = JSON.parse(read("packages/vscode/package.json"));
+  const newest = /^## (.*)\n+(.*)/m.exec(read("packages/vscode/CHANGELOG.md"));
+  expect(newest?.[1]).toBe(version);
+  expect(newest?.[2], "says what is new").toMatch(/^[^#\s]/);
+});
+
 test("no script starts before its constants are set", () => {
   // The bundler turns a constant that comes too late into an empty variable, without an error.
   const declaration = /^(?:import|export|const|let|async|function|class|interface|type)\b/;
