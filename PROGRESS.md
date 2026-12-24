@@ -126,7 +126,7 @@
 
 **Licenses of bundled packages** (12-24-2026)
 
-- The extension carries the licenses of the 28 packages whose code is in its bundle. The build writes them, and tests
+- The extension carries the licenses of the 28 packages that its bundle is built from. The build writes them, and tests
   check that they are complete and in the package. Version 0.1.0 does not have them yet: they come with the next release.
 
 ## Next

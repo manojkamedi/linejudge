@@ -1,5 +1,5 @@
-// Names the packages whose code is in the bundle, each with its license. MIT and ISC ask that their notice travels with
-// every copy, and the bundle itself has no comments.
+// Names the packages that the bundle is built from, each with its license. MIT and ISC ask that their notice travels
+// with every copy, and the bundle itself has no comments.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -27,6 +27,6 @@ export function thirdPartyNotices(files, root) {
     const title = `${name} ${version} (${license})\nhttps://www.npmjs.com/package/${name}/v/${version}`;
     return [title, ...texts].join("\n\n");
   });
-  const introduction = "Linejudge contains code from the packages below. Each one is followed by its own license.";
+  const introduction = "Linejudge is built with the packages below. Each one is followed by its own license.";
   return `${[introduction, ...sections.sort()].join(`\n\n${"-".repeat(80)}\n\n`)}\n`;
 }

@@ -192,6 +192,6 @@ Four fresh reviewers looked at the code, the extension, the security and the doc
 ## After 0.1.0
 
 - **The licenses of bundled packages are a file of their own**, `dist/THIRD_PARTY_NOTICES.txt` in the extension. The
-  bundle holds code from 28 packages, and MIT and ISC ask that their notice travels with every copy. The build writes the
+  bundle is built from 28 packages, and MIT and ISC ask that their notice travels with every copy. The build writes the
   file from the list of files that esbuild read, so a new dependency cannot be forgotten, and it stops at a package
   without a license file. The npm packages need no such file, because they bundle nothing.
