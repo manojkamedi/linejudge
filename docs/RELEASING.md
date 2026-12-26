@@ -61,9 +61,10 @@ Details: <https://docs.npmjs.com/trusted-publishers>
 
 ## Once, for the extension
 
-Only the owner can do these steps. Until they are done, a release skips both registries and only attaches the
-extension to the GitHub release. Each registry has its own switch. For the VS Code Marketplace, steps 1 and 2 are
-done: version 0.1.0 was uploaded by hand, as described below.
+Only the owner can do these steps. Each registry has its own switch, and a release skips a registry whose switch is
+off. The GitHub release always has the extension attached. For the VS Code Marketplace, all steps are done and the
+switch is on. Version 0.1.0 was uploaded by hand, as described below. For Open VSX, steps 1 to 4 are done, and the
+[claim](https://github.com/EclipseFdn/open-vsx.org/issues/17930) of step 5 is open.
 
 **VS Code Marketplace**
 
@@ -103,6 +104,10 @@ Details: <https://code.visualstudio.com/api/working-with-extensions/publishing-e
    Delete the token afterwards.
 5. [Claim the namespace](https://github.com/eclipse/openvsx/wiki/Namespace-Access). Creating it does not make you its
    owner. The claim is a public issue that someone there has to grant, so it can take days.
+
+   Until then, nobody else can see the extension, although `ovsx publish` reported success. Open VSX keeps it inactive,
+   because the name also exists on the VS Code Marketplace. The state is on
+   <https://open-vsx.org/user-settings/extensions>. Do not upload it again.
 6. In <https://open-vsx.org/user-settings/trusted-publishers>, register the repository and `release.yml`.
 
 Details: <https://github.com/eclipse/openvsx/wiki/Publishing-Extensions> and
