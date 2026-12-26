@@ -124,20 +124,24 @@
 - The extension is in the VS Code Marketplace as `manojkamedi.linejudge` (12-24-2026). It is the file from the GitHub
   release, uploaded by hand.
 
-**After version 0.1.0** (12-24-2026)
+**After version 0.1.0** (since 12-24-2026)
 
 - The extension carries the licenses of the 28 packages that its bundle is built from. The build writes them, and tests
   check that they are complete and in the package. Version 0.1.0 does not have them yet: they come with the next release.
 - A release needs an entry in the changelog of the extension now. [Releasing](docs/RELEASING.md#every-release) has the
   step, and a test checks it.
+- The VS Code Marketplace trusts the release workflow, and the variable `PUBLISH_EXTENSION` is on (12-24-2026). The next
+  release is the first to use them.
+- Version 0.1.0 is uploaded to Open VSX, but not visible there yet (12-26-2026). It stays inactive until the
+  [claim of the namespace](https://github.com/EclipseFdn/open-vsx.org/issues/17930) is granted.
+- Dependabot looks for newer npm packages and actions every week (12-26-2026).
 
 ## Next
 
 - A person still has to mark 25 findings on real files. The files for that are not in this repository.
-- Publish the extension on Open VSX, then the action in the GitHub Marketplace. [Releasing](docs/RELEASING.md) has
-  the steps.
-- Before version 0.2.0, let npm and the VS Code Marketplace trust the release workflow, so that it publishes the
-  packages and the extension itself.
+- When the claim at Open VSX is granted, register the release workflow there, add the variable `PUBLISH_OPEN_VSX` and
+  update the README. Then publish the action in the GitHub Marketplace. [Releasing](docs/RELEASING.md) has the steps.
+- Right before version 0.2.0, let npm trust the release workflow, so that it publishes the packages itself.
 - The changelog entry of the next version has to name the licenses of the bundled packages.
 
 ## Known gaps
