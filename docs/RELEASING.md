@@ -62,9 +62,9 @@ Details: <https://docs.npmjs.com/trusted-publishers>
 ## Once, for the extension
 
 Only the owner can do these steps. Each registry has its own switch, and a release skips a registry whose switch is
-off. The GitHub release always has the extension attached. For the VS Code Marketplace, all steps are done and the
-switch is on. Version 0.1.0 was uploaded by hand, as described below. For Open VSX, steps 1 to 4 are done, and the
-[claim](https://github.com/EclipseFdn/open-vsx.org/issues/17930) of step 5 is open.
+off. The GitHub release always has the extension attached. For both registries, all steps are done and both switches
+are on. Version 0.1.0 was uploaded to each by hand, as described below. The next release is the first that publishes
+the extension by itself.
 
 **VS Code Marketplace**
 
@@ -126,11 +126,6 @@ with the value `true`:
 Download `linejudge.vsix` from the GitHub release. On the Marketplace page, choose **New extension**, then
 **Visual Studio Code**, and upload it. The entry **Visual Studio** is for extensions of the IDE Visual Studio. It
 answers this file with `Value cannot be null. Parameter name: v1`.
-
-**When the extension is on Open VSX: the README**
-
-The section **In VS Code** of the README says that Linejudge is not on Open VSX yet, and how to install the file from
-the GitHub release instead. Change that then.
 
 ## Every release
 

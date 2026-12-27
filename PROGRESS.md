@@ -132,15 +132,17 @@
   step, and a test checks it.
 - The VS Code Marketplace trusts the release workflow, and the variable `PUBLISH_EXTENSION` is on (12-24-2026). The next
   release is the first to use them.
-- Version 0.1.0 is uploaded to Open VSX, but not visible there yet (12-26-2026). It stays inactive until the
-  [claim of the namespace](https://github.com/EclipseFdn/open-vsx.org/issues/17930) is granted.
+- Version 0.1.0 is on Open VSX, uploaded by hand. It became visible when the
+  [claim of the namespace](https://github.com/EclipseFdn/open-vsx.org/issues/17930) was granted (12-26-2026).
+- Open VSX trusts the release workflow, and the variable `PUBLISH_OPEN_VSX` is on (12-27-2026). The next release is the
+  first to use them.
 - Dependabot looks for newer npm packages and actions every week (12-26-2026).
 
 ## Next
 
 - A person still has to mark 25 findings on real files. The files for that are not in this repository.
-- When the claim at Open VSX is granted, register the release workflow there, add the variable `PUBLISH_OPEN_VSX` and
-  update the README. Then publish the action in the GitHub Marketplace. [Releasing](docs/RELEASING.md) has the steps.
+- Publish the action in the GitHub Marketplace as "Linejudge check". [Releasing](docs/RELEASING.md#later) says why it
+  has that name.
 - Right before version 0.2.0, let npm trust the release workflow, so that it publishes the packages itself.
 - The changelog entry of the next version has to name the licenses of the bundled packages.
 
