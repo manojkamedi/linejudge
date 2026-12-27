@@ -27,7 +27,7 @@
     "smoke:vscode": "npm run build && node packages/vscode/smoke/run.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@types/mdast": "4.0.4",
     "@types/node": "22.20.8",
     "@types/picomatch": "4.0.3",
