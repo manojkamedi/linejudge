@@ -108,6 +108,11 @@ describe("the manifest", () => {
     expect(enumItemLabels).toEqual(["Editor", ...PROVIDER_IDS.map((id) => PROVIDERS[id].label)]);
   });
 
+  test("sends questions from the Marketplace to the issues on GitHub", () => {
+    // Without "qna", the Marketplace keeps questions in a Q & A tab of its own, apart from the issues.
+    expect(manifest.qna).toBe(manifest.bugs.url);
+  });
+
   test("a workspace cannot decide where text and keys are sent", () => {
     const { properties } = manifest.contributes.configuration;
     for (const name of ["provider", "model", "serverAddress", "modelCheckOnSave"]) {
