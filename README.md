@@ -79,10 +79,10 @@ The extension shows the same findings while you type. Quick fixes apply a sugges
 code --install-extension manojkamedi.linejudge
 ```
 
-It needs VS Code 1.128 or later. Cursor and Devin Desktop are based on VS Code and should run it too, but nobody has
-tried that yet. They take their extensions from Open VSX, and Linejudge is not there yet. Until it is, download
-`linejudge.vsix` from the [latest release](https://github.com/manojkamedi/linejudge/releases/latest) and run
-**Extensions: Install from VSIX** from the Command Palette.
+It needs VS Code 1.128 or later. Cursor and Devin Desktop are based on VS Code and take their extensions from
+[Open VSX](https://open-vsx.org/extension/manojkamedi/linejudge), where Linejudge is too. They should run it, but nobody
+has tried that yet. Every [release](https://github.com/manojkamedi/linejudge/releases/latest) also has the file
+`linejudge.vsix`, for **Extensions: Install from VSIX** in the Command Palette.
 
 For model checks it uses the language models of your editor or a service with your own API key. It asks before it
 sends anything to a service for the first time, and always before it sends all files. See
