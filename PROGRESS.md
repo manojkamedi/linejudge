@@ -137,6 +137,8 @@
 - Open VSX trusts the release workflow, and the variable `PUBLISH_OPEN_VSX` is on (12-27-2026). The next release is the
   first to use them.
 - Dependabot looks for newer npm packages and actions every week (12-26-2026).
+- A test of the benchmark's stop after five failures in a row failed once on macOS by chance. Its busy service now lasts
+  long enough for any order of answers (12-28-2026).
 
 ## Next
 
