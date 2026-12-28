@@ -104,7 +104,7 @@ Two steps are enough. The run fails when linejudge finds an error:
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: manojkamedi/linejudge@v0.1.0
+- uses: manojkamedi/linejudge@v0.1.1
 ```
 
 The reference has [a complete workflow](docs/REFERENCE.md#github-action) that shows the problems in GitHub's code

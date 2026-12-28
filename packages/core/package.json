@@ -1,6 +1,6 @@
 {
   "name": "linejudge-core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Evaluation engine behind linejudge: checks the instruction files that AI coding agents read and reports problems with exact positions.",
   "license": "MIT",
   "author": "manojkamedi",

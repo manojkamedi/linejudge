@@ -129,11 +129,15 @@ answers this file with `Value cannot be null. Parameter name: v1`.
 
 ## Every release
 
-1. Write what is new at the top of `packages/vscode/CHANGELOG.md`, under a heading with the new version, such as
-   `## 0.2.0`. The Marketplace shows that file. Then set the version in every place and commit. `npm test` fails when
-   the newest entry of the changelog is empty or belongs to another version.
+1. On a branch such as `release/0.2.0`, write what is new at the top of `packages/vscode/CHANGELOG.md`, under a
+   heading with the new version, such as `## 0.2.0`. The Marketplace shows that file. Then set the version in every
+   place and commit. `npm test` fails when the newest entry of the changelog is empty or belongs to another version.
+
+   `npm install` needs npm 11 or later. npm 10, which comes with Node 22, removes the `libc` lines from
+   `package-lock.json`. On Node 22, run `npx npm@11 install` instead.
 
    ```sh
+   git switch -c release/0.2.0
    node scripts/version.mjs set 0.2.0
    npm install
    npm run build
@@ -141,23 +145,26 @@ answers this file with `Value cannot be null. Parameter name: v1`.
    npm run lint
    npm test
    git commit -am "Release 0.2.0"
-   git push
+   git push -u origin release/0.2.0
    ```
 
-2. Wait until the CI run for that commit is green.
-3. Tag it and push the tag:
+   Open a pull request and merge it with a merge commit when all its CI jobs are green.
+
+2. Wait until the CI run for the merge commit on `main` is green.
+3. Tag that merge commit and push the tag. Name the commit: a checkout of the release branch or an old `main` would
+   tag something else.
 
    ```sh
-   git tag v0.2.0
+   git fetch origin
+   git tag v0.2.0 <merge commit>
    git push origin v0.2.0
    ```
 
    A coding agent in a cloud session can push branches, but no tags: the push is refused with HTTP 403. From a phone,
-   open a Codespace with <https://codespaces.new/manojkamedi/linejudge> and run this line there, with the commit from
-   step 2. In a Codespace from before that commit, run `git fetch` first.
+   open a Codespace with <https://codespaces.new/manojkamedi/linejudge> and run this line there:
 
    ```sh
-   git tag v0.2.0 <commit> && git push origin v0.2.0
+   git fetch && git tag v0.2.0 <merge commit> && git push origin v0.2.0
    ```
 
 4. Open the run on the Actions page. When the npm job waits, choose **Review deployments**, tick `npm` and choose
@@ -167,7 +174,7 @@ answers this file with `Value cannot be null. Parameter name: v1`.
 ## When something goes wrong
 
 - **The tag does not match.** The workflow stops before it publishes anything. Delete the tag, fix the
-  version and tag again.
+  version in a new pull request and tag its merge commit.
 - **The npm job fails at once.** It says
   `Tag "v0.2.0" is not allowed to deploy to npm due to environment protection rules`, because the environment `npm`
   has no rule of the type **Tag** for `v*`. Add one as in
