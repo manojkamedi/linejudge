@@ -274,8 +274,10 @@ describe("running", () => {
       ...good,
       async evaluate(request) {
         const number = ++calls;
-        // Busy for long enough to stop the run, then the service answers again.
-        const isBusy = number > 20 && number <= 40;
+        // Busy, then the service answers again. Once it is busy, at most three cases that started earlier can still
+        // succeed, and a case sends at most four requests. 180 busy calls are enough for five failures in a row, also
+        // when a slow runner mixes the order. 20 were not on macOS.
+        const isBusy = number > 20 && number <= 200;
         await new Promise((resolve) => setTimeout(resolve, isBusy ? 1 : 10));
         if (isBusy) throw new ProviderError("is limiting requests");
         return good.evaluate(request);
