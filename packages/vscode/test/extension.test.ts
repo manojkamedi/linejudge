@@ -110,7 +110,8 @@ describe("the manifest", () => {
 
   test("sends questions from the Marketplace to the issues on GitHub", () => {
     // Without "qna", the Marketplace keeps questions in a Q & A tab of its own, apart from the issues.
-    expect(manifest.qna).toBe(manifest.bugs.url);
+    expect(manifest.qna).toBe("https://github.com/manojkamedi/linejudge/issues");
+    expect(manifest.bugs.url).toBe(manifest.qna);
   });
 
   test("a workspace cannot decide where text and keys are sent", () => {
