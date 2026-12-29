@@ -132,6 +132,8 @@
   step, and a test checks it.
 - The VS Code Marketplace trusts the release workflow, and the variable `PUBLISH_EXTENSION` is on (12-24-2026). The next
   release is the first to use them.
+- Questions on the Marketplace listing lead to the issues on GitHub, instead of a Q & A tab of the Marketplace. This comes
+  with the next release (12-28-2026).
 - Version 0.1.0 is on Open VSX, uploaded by hand. It became visible when the
   [claim of the namespace](https://github.com/EclipseFdn/open-vsx.org/issues/17930) was granted (12-26-2026).
 - Open VSX trusts the release workflow, and the variable `PUBLISH_OPEN_VSX` is on (12-27-2026). The next release is the
