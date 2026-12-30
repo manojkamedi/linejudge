@@ -1,6 +1,6 @@
 {
   "name": "linejudge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Checks CLAUDE.md, AGENTS.md, Cursor rules, Copilot instructions and similar files, and reports problems with exact line ranges.",
   "license": "MIT",
   "author": "manojkamedi",
@@ -35,6 +35,6 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "linejudge-core": "0.1.0"
+    "linejudge-core": "0.1.1"
   }
 }

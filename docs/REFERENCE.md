@@ -131,7 +131,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: linejudge
-        uses: manojkamedi/linejudge@v0.1.0
+        uses: manojkamedi/linejudge@v0.1.1
       - if: always() && steps.linejudge.outputs.sarif-file != ''
         uses: github/codeql-action/upload-sarif@v4
         with:

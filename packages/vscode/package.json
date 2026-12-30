@@ -2,7 +2,7 @@
   "name": "linejudge",
   "displayName": "Linejudge",
   "description": "Checks CLAUDE.md, AGENTS.md, Cursor rules, Copilot instructions and similar files, and shows problems at their exact line.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "manojkamedi",
   "license": "MIT",
   "icon": "icon.png",

@@ -147,8 +147,9 @@
 - A person still has to mark 25 findings on real files. The files for that are not in this repository.
 - Publish the action in the GitHub Marketplace as "Linejudge check". [Releasing](docs/RELEASING.md#later) says why it
   has that name.
-- Right before version 0.2.0, let npm trust the release workflow, so that it publishes the packages itself.
-- The changelog entry of the next version has to name the licenses of the bundled packages.
+- Release 0.1.1, the first that the workflow publishes by itself to npm, the VS Code Marketplace and Open VSX. Right
+  before the tag, let npm trust the release workflow. When it worked, forbid publishing with tokens on npm.
+  [Releasing](docs/RELEASING.md) has the steps.
 
 ## Known gaps
 

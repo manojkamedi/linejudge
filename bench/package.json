@@ -8,7 +8,7 @@
     "build": "node ../scripts/clean.mjs dist && esbuild src/cli.ts --bundle --packages=external --external:linejudge-core --platform=node --target=node22 --format=esm --sourcemap --outfile=dist/cli.js"
   },
   "dependencies": {
-    "linejudge-core": "0.1.0",
+    "linejudge-core": "0.1.1",
     "zod": "4.6.7"
   }
 }
