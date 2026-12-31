@@ -142,14 +142,14 @@
 - A test of the benchmark's stop after five failures in a row failed once on macOS by chance. Its busy service now lasts
   long enough for any order of answers (12-28-2026).
 
-**Version 0.1.1** (12-30-2026)
+**Version 0.1.1** (12-31-2026)
 
 - The release workflow published everything by itself for the tag `v0.1.1`: `linejudge-core` and `linejudge` to npm
   with provenance, the extension to the VS Code Marketplace and Open VSX, and the GitHub release with the extension.
   The npm job waited for the approval in the environment `npm`.
-- Outside the repository, `npx linejudge@0.1.1 --version` prints `0.1.1`. Both npm packages have the same content as
-  0.1.0. The extension now carries the licenses of its bundled packages, and questions on its Marketplace listing lead
-  to the issues on GitHub.
+- Outside the repository, `npx linejudge@0.1.1 --version` prints `0.1.1`. Both npm packages differ from 0.1.0 only in
+  the version number. The extension now carries the licenses of its bundled packages, and questions on its Marketplace
+  listing lead to the issues on GitHub.
 - npm trusts the release workflow for both packages, and publishing with tokens is forbidden for both.
 - `npm install` for a release needs npm 11, and a release goes through a pull request.
   [Releasing](docs/RELEASING.md#every-release) has both.
