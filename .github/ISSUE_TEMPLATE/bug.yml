@@ -1,0 +1,55 @@
+name: Something does not work
+description: A crash, an error message, or the command line, the extension or the action behaves wrongly.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a security problem, please use a private report instead. The link is on the page where you chose this form.
+        Please remove passwords, keys and private text from everything you paste.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Command line
+        - VS Code extension
+        - Extension in another editor (Cursor, ...)
+        - GitHub Action
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The command with its options, or the steps in the editor.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Paste the whole error message.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of linejudge
+      description: The output of `npx linejudge --version`, or the version of the extension.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Operating system, the output of `node --version`, and the editor with its version if you use one.
+    validations:
+      required: true
