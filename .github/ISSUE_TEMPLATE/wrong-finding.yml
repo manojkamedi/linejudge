@@ -21,12 +21,12 @@ body:
     id: rule
     attributes:
       label: Rule
-      description: The name at the end of the finding, such as `broken-reference`. Leave empty if there is no finding.
+      description: The name at the end of the line, or next to the message in the editor, such as `broken-reference`. Leave empty if there is no finding.
   - type: textarea
     id: file
     attributes:
       label: The smallest file that shows it
-      description: Give the file name too, such as `CLAUDE.md` or `.cursor/rules/api.mdc`, and other files it needs.
+      description: Give the file name too, such as `CLAUDE.md` or `.cursor/rules/api.mdc`. Paste other files it needs into the same box.
       render: markdown
     validations:
       required: true
@@ -45,7 +45,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: The output of `npx linejudge --version`, or the version of the extension.
+      description: The output of `npx linejudge --version`, the version of the extension, or the `version` input of the action.
     validations:
       required: true
   - type: input

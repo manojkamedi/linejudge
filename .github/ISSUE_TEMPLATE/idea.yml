@@ -2,6 +2,10 @@ name: Idea
 description: A new check, a file convention of a tool, or another improvement.
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove passwords, keys and private text from everything you paste.
   - type: textarea
     id: problem
     attributes:

@@ -156,9 +156,9 @@
 
 **After version 0.1.1** (since 12-31-2026)
 
-- New issues start from one of three forms: a wrong or missing finding, something that does not work, or an idea.
-  Security problems are sent to a private report. Pull requests start from a short checklist. Nobody has filled in
-  the forms on GitHub yet: they show up only once they are on `main`.
+- New issues are offered three forms: a wrong or missing finding, something that does not work, or an idea. A blank
+  issue stays possible. Security problems are sent to a private report. Pull requests start from a short checklist.
+  Nobody has seen the forms on GitHub yet: they show up only once they are on `main`.
 
 ## Next
 
