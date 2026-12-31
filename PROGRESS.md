@@ -154,6 +154,12 @@
 - `npm install` for a release needs npm 11, and a release goes through a pull request.
   [Releasing](docs/RELEASING.md#every-release) has both.
 
+**After version 0.1.1** (since 12-31-2026)
+
+- New issues are offered three forms: a wrong or missing finding, something that does not work, or an idea. A blank
+  issue stays possible. Security problems are sent to a private report. Pull requests start from a short checklist.
+  Nobody has seen the forms on GitHub yet: they show up only once they are on `main`.
+
 ## Next
 
 - A person still has to mark 25 findings on real files. The files for that are not in this repository.

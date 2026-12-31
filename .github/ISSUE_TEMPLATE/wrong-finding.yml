@@ -1,0 +1,55 @@
+name: Wrong or missing finding
+description: linejudge reports something that is fine, or misses a real problem.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Corrections of findings are the most useful reports.
+        Please remove passwords, keys and private text from everything you paste.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - It reports something that is fine
+        - It misses a real problem
+        - The finding is right, but the line or the message is wrong
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      description: The name at the end of the line, or next to the message in the editor, such as `broken-reference`. Leave empty if there is no finding.
+  - type: textarea
+    id: file
+    attributes:
+      label: The smallest file that shows it
+      description: Give the file name too, such as `CLAUDE.md` or `.cursor/rules/api.mdc`. Paste other files it needs into the same box.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What linejudge prints
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `npx linejudge --version`, the version of the extension, or the `version` input of the action.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Provider and model
+      description: Only for a finding of a model check.
