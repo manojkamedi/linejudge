@@ -6,8 +6,8 @@ registry trusts the workflow file itself.
 
 ## Once, before the first automatic release
 
-Only the owner of the npm account can do these steps. Steps 1 to 3 are done: version 0.1.0 was published by hand.
-Steps 4 and 5 come with the next release.
+Only the owner of the npm account can do these steps. All of them are done: version 0.1.0 was published by hand, and
+version 0.1.1 by the workflow.
 
 1. **Create an npm account** with two-factor sign-in: <https://www.npmjs.com/signup>. npm shows the email address of
    the account to everyone who looks at the package, so use one that may be public.
@@ -63,8 +63,8 @@ Details: <https://docs.npmjs.com/trusted-publishers>
 
 Only the owner can do these steps. Each registry has its own switch, and a release skips a registry whose switch is
 off. The GitHub release always has the extension attached. For both registries, all steps are done and both switches
-are on. Version 0.1.0 was uploaded to each by hand, as described below. The next release is the first that publishes
-the extension by itself.
+are on. Version 0.1.0 was uploaded to each by hand, as described below. Since version 0.1.1, a release publishes the
+extension by itself.
 
 **VS Code Marketplace**
 

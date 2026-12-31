@@ -142,22 +142,30 @@
 - A test of the benchmark's stop after five failures in a row failed once on macOS by chance. Its busy service now lasts
   long enough for any order of answers (12-28-2026).
 
+**Version 0.1.1** (12-31-2026)
+
+- The release workflow published everything by itself for the tag `v0.1.1`: `linejudge-core` and `linejudge` to npm
+  with provenance, the extension to the VS Code Marketplace and Open VSX, and the GitHub release with the extension.
+  The npm job waited for the approval in the environment `npm`.
+- Outside the repository, `npx linejudge@0.1.1 --version` prints `0.1.1`. Both npm packages differ from 0.1.0 only in
+  the version number. The extension now carries the licenses of its bundled packages, and questions on its Marketplace
+  listing lead to the issues on GitHub.
+- npm trusts the release workflow for both packages, and publishing with tokens is forbidden for both.
+- `npm install` for a release needs npm 11, and a release goes through a pull request.
+  [Releasing](docs/RELEASING.md#every-release) has both.
+
 ## Next
 
 - A person still has to mark 25 findings on real files. The files for that are not in this repository.
 - Publish the action in the GitHub Marketplace as "Linejudge check". [Releasing](docs/RELEASING.md#later) says why it
   has that name.
-- Release 0.1.1, the first that the workflow publishes by itself to npm, the VS Code Marketplace and Open VSX. Right
-  before the tag, let npm trust the release workflow. When it worked, forbid publishing with tokens on npm.
-  [Releasing](docs/RELEASING.md) has the steps.
 
 ## Known gaps
 
 - Only two models are measured, both through the Anthropic API. OpenAI, OpenRouter, Gemini and Ollama have not been tried
   with a real model.
 - The CI workflow passes on Linux, Windows and macOS, and tests the extension in VS Code 1.128 and the newest
-  version. The release workflow has created one GitHub release. It has not published to npm, the VS Code Marketplace
-  or Open VSX yet.
+  version. The release workflow has published one version, 0.1.1, to npm, the VS Code Marketplace and Open VSX.
 - File symlinks are tested with an in-memory file system only. Folder links are tested on disk. The action was tested
   with stand-in registries, and its script once with the published version. It has not been tried in a workflow of
   another repository yet.
